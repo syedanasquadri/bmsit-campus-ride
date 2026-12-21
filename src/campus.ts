@@ -159,6 +159,7 @@ export const FIELDS: Field[] = [
   { id: 'labplaza', shape: 'rect', at: [404, 191], size: [64, 20], rot: -3, color: '#b4644c' },
   { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
   { id: 'basketball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#8f8a84', lines: 'basketball' },
+  { id: 'kuteera-yard', shape: 'rect', at: [792, 572], size: [124, 88], rot: 12, color: '#cfa27a' },
   { id: 'volleyball', shape: 'rect', at: [697, 568], size: [70, 76], color: '#c4744a', lines: 'mudvolley' },
 ]
 
@@ -253,6 +254,7 @@ export const ROADS: Road[] = [
   { points: [[455, 678], [478, 642]], width: 3.5, surface: 'paver' }, // Indian Bank
   { points: [[-25, 160], [8, 160]], width: 3.5, surface: 'paver' }, // Hostel A
   { points: [[-47, 320], [14, 320]], width: 3.5, surface: 'paver' }, // Hostel B
+  { points: [[782, 556], [760, 566], [733, 568]], width: 4, surface: 'paver' }, // Kuteera → volleyball ground
   { points: [[71, 456], [42, 456]], width: 3.5, surface: 'paver' }, // Academic Block west wing → outer road
   { points: [[399, 655], [388, 651], [377, 646], [367, 640], [358, 634], [349, 626], [340, 618], [333, 609], [326, 599]], width: 4, surface: 'paver' }, // promenade along the inside of BMSSA
   { points: [[326, 599], [262, 556]], width: 3.5, surface: 'paver' }, // promenade → Academic Block path
@@ -446,7 +448,7 @@ export const BENCHES: { at: P; faceTo: P }[] = [
   { at: [548, 330], faceTo: [550, 345] },
   { at: [520, 424], faceTo: [520, 440] },
   { at: [655, 422], faceTo: [655, 440] },
-  { at: [760, 548], faceTo: [782, 548] },
+  { at: [748, 584], faceTo: [748, 566] },
 ]
 
 /** Roads (index into ROADS) that get double-arm street lamps along both edges */
@@ -468,7 +470,7 @@ export const PEOPLE_GROUPS: { at: P; count: number }[] = [
   { at: [372, 594], count: 4 }, // library courtyard
   { at: [612, 592], count: 3 }, // basketball spectators
   { at: [500, 676], count: 3 }, // queue outside the Indian Bank ATM
-  { at: [760, 536], count: 3 }, // Kuteera path
+  { at: [766, 520], count: 3 }, // on the Kuteera walkway
   { at: [-20, 250], count: 5 }, // outside the Boys Hostel
   { at: [-25, 120], count: 3 },
 ]
