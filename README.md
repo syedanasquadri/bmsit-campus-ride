@@ -11,7 +11,7 @@ A small 3D browser game: ride a bicycle through the BMS Institute of Technology 
 | `W` / `↑` pedal, `S` / `↓` brake | On-screen joystick: push up to pedal |
 | `A` `D` / `←` `→` steer | Push sideways to steer |
 
-Ride into a glowing ring to learn about that spot. Visit all of them to complete the tour.
+Start outside the main gate on Doddaballapura Main Road. Ride into a glowing ring to learn about that spot. Visit all of them to complete the tour.
 
 ## Tech
 
@@ -33,14 +33,13 @@ src/
     Joystick.tsx         ← touch joystick for phones
 ```
 
-## Making it match the real campus
+## Editing the campus layout
 
-The current layout is a **placeholder**. To make it accurate:
+The layout in `src/campus.ts` was traced from a Google Maps satellite screenshot: every position is a **pixel** on that screenshot (north up, 1 px ≈ 0.4 m). To move a building, change its pixel numbers.
 
-1. Open the campus in Google Maps satellite view.
-2. Measure building positions and sizes in metres (right-click → *Measure distance*).
-3. Update `BUILDINGS`, `ROADS` and `SPORTS_GROUND` in `src/campus.ts`.
-4. Later: replace the boxes with low-poly Blender models (`.glb`) loaded with drei's `useGLTF`.
+- Buildings can be boxes or curved arcs (the Lab Block and BMSSA Library are arcs).
+- Roads are polylines of pixel points with a width in metres.
+- Open the game with **`?top`** at the end of the URL to see the whole map from above and compare it with the satellite view.
 
 ## Run locally
 

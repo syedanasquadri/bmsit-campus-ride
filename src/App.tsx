@@ -1,12 +1,13 @@
-import { Suspense, useEffect } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useEffect, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import type { DirectionalLight } from 'three'
 import { Sky } from '@react-three/drei'
 import { Physics } from '@react-three/rapier'
 import { Bike } from './components/Bike'
 import { Campus } from './components/Campus'
 import { Landmarks } from './components/Landmarks'
 import { Hud } from './components/Hud'
-import { input } from './store'
+import { input, player, TOP_VIEW } from './store'
 
 const KEYMAP: Record<string, keyof typeof input.keys> = {
   KeyW: 'up',
@@ -43,32 +44,54 @@ export default function App() {
   useKeyboard()
   return (
     <>
-      <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 60, near: 0.1, far: 400, position: [0, 6, 88] }}>
+      <Canvas
+        shadows
+        dpr={[1, 1.5]}
+        orthographic={TOP_VIEW}
+        camera={TOP_VIEW ? { zoom: 2.4, position: [0, 300, 0], rotation: [-Math.PI / 2, 0, 0], near: 1, far: 1000 } : { fov: 60, near: 0.1, far: 500 }}
+      >
         <color attach="background" args={['#bfe3ff']} />
-        <fog attach="fog" args={['#bfe3ff', 60, 180]} />
-        <Sky sunPosition={[60, 40, 30]} turbidity={4} rayleigh={0.8} />
+        {!TOP_VIEW && <fog attach="fog" args={['#bfe3ff', 90, 260]} />}
+        {!TOP_VIEW && <Sky sunPosition={[60, 40, 30]} turbidity={4} rayleigh={0.8} />}
         <hemisphereLight args={['#ffffff', '#6b8e4e', 0.7]} />
-        <directionalLight
-          position={[60, 80, 40]}
-          intensity={1.6}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-90}
-          shadow-camera-right={90}
-          shadow-camera-top={90}
-          shadow-camera-bottom={-90}
-          shadow-camera-far={250}
-          shadow-bias={-0.0005}
-        />
+        <SunLight />
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>
             <Campus />
             <Bike />
           </Physics>
-          <Landmarks />
+          {!TOP_VIEW && <Landmarks />}
         </Suspense>
       </Canvas>
-      <Hud />
+      {!TOP_VIEW && <Hud />}
     </>
+  )
+}
+
+/** Sun with a small shadow area that follows the rider (sharp shadows, cheap on phones). */
+function SunLight() {
+  const light = useRef<DirectionalLight>(null)
+  useFrame(() => {
+    const l = light.current
+    if (!l || TOP_VIEW) return
+    l.position.set(player.x + 40, 70, player.z + 25)
+    l.target.position.set(player.x, 0, player.z)
+    l.target.updateMatrixWorld()
+  })
+  const r = TOP_VIEW ? 220 : 70
+  return (
+    <directionalLight
+      ref={light}
+      position={[40, 70, 25]}
+      intensity={1.6}
+      castShadow
+      shadow-mapSize={[2048, 2048]}
+      shadow-camera-left={-r}
+      shadow-camera-right={r}
+      shadow-camera-top={r}
+      shadow-camera-bottom={-r}
+      shadow-camera-far={250}
+      shadow-bias={-0.0005}
+    />
   )
 }

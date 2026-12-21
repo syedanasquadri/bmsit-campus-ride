@@ -1,124 +1,313 @@
 // ─────────────────────────────────────────────────────────────
-// Campus layout. Edit this file to match the real BMSIT&M campus.
+// BMSIT&M campus layout.
 //
-// Coordinates are in metres on the ground plane:
-//   x → left (-) / right (+)
-//   z → towards the gate (+) / deeper into campus (-)
-// The rider starts at the main gate (z ≈ 70) facing into campus.
+// Everything here is in PIXELS measured on a Google Maps satellite
+// screenshot of the campus (north up, ~974 × 741 px, where 1 px ≈ 0.4 m).
+// Take your own screenshot at the same zoom, hover a spot in any image
+// editor to read its (x, y) pixel position, and edit the numbers below.
+// `toWorld()` converts pixels → metres for the 3D scene.
 //
-// TIP: open the campus in Google Maps satellite view, trace the
-// building footprints, and copy approximate positions/sizes here.
+// Heights are in metres.
 // ─────────────────────────────────────────────────────────────
+
+export type P = [number, number]
+
+/** metres per pixel on the reference screenshot */
+export const SCALE = 0.4
+/** pixel that becomes the world origin (roughly the middle of campus) */
+export const ORIGIN: P = [480, 400]
+
+export const toWorld = ([x, y]: P): P => [(x - ORIGIN[0]) * SCALE, (y - ORIGIN[1]) * SCALE]
+export const toMetres = (px: number) => px * SCALE
+
+// ── Buildings ───────────────────────────────────────────────
+
+export type BoxPart = {
+  kind: 'box'
+  /** centre in px */
+  at: P
+  /** [width, depth] in px */
+  size: P
+  height: number
+  /** rotation in degrees (clockwise on the map) */
+  rot?: number
+}
+
+export type ArcPart = {
+  kind: 'arc'
+  /** centre of the circle the building curves around, in px */
+  center: P
+  rInner: number
+  rOuter: number
+  /** start/end angle in degrees, measured on the map: 0 = east, 90 = south */
+  from: number
+  to: number
+  height: number
+}
 
 export type Building = {
   id: string
   name: string
-  info: string
-  /** centre of the footprint [x, z] */
-  pos: [number, number]
-  /** [width (x), height, depth (z)] */
-  size: [number, number, number]
   color: string
-  /** where the glowing landmark ring sits [x, z] (usually by the road) */
-  marker: [number, number]
+  roof: string
+  parts: (BoxPart | ArcPart)[]
+  /** where the floating name label sits, in px */
+  label: P
+  /** pyramid skylight on the roof (B.S. Narayan Block) */
+  skylight?: P
 }
-
-export const START: { pos: [number, number]; heading: number } = {
-  pos: [0, 76],
-  heading: Math.PI, // facing -z, into campus
-}
-
-export const GATE = { z: 68, width: 14 }
 
 export const BUILDINGS: Building[] = [
   {
-    id: 'admin',
-    name: 'Admin Block',
-    info: 'Where every admission story begins: fees, ID cards and the principal’s office.',
-    pos: [-24, 42],
-    size: [22, 14, 14],
-    color: '#d9c7a7',
-    marker: [-9, 42],
+    id: 'lab',
+    name: 'Lab Block',
+    color: '#d8cdbb',
+    roof: '#b7ab97',
+    parts: [{ kind: 'arc', center: [395, 360], rInner: 172, rOuter: 232, from: -126, to: -48, height: 16 }],
+    label: [395, 150],
   },
   {
-    id: 'library',
-    name: 'Central Library',
-    info: 'Quiet floors, last-minute exam prep and that one corner seat everyone wants.',
-    pos: [24, 42],
-    size: [20, 11, 16],
-    color: '#c9b08a',
-    marker: [9, 42],
-  },
-  {
-    id: 'cse',
-    name: 'CSE Block',
-    info: 'Labs that never sleep during hackathon season.',
-    pos: [-26, 6],
-    size: [24, 18, 16],
-    color: '#b8c4d6',
-    marker: [-9, 6],
+    id: 'bsn',
+    name: 'B.S. Narayan Block',
+    color: '#e2d6c2',
+    roof: '#bdb1a0',
+    parts: [
+      { kind: 'box', at: [370, 302], size: [135, 132], height: 21 },
+      { kind: 'box', at: [296, 322], size: [20, 42], height: 12 },
+    ],
+    label: [370, 302],
+    skylight: [358, 330],
   },
   {
     id: 'ece',
-    name: 'ECE Block',
-    info: 'Oscilloscopes, breadboards and the smell of solder.',
-    pos: [26, 6],
-    size: [24, 16, 16],
-    color: '#c4b8d6',
-    marker: [9, 6],
+    name: 'Department of ECE',
+    color: '#e6dccb',
+    roof: '#c2b6a2',
+    parts: [{ kind: 'box', at: [160, 375], size: [110, 92], height: 17 }],
+    label: [160, 375],
   },
   {
-    id: 'eee',
-    name: 'EEE Block',
-    info: 'Machines lab, power systems, and plenty of viva nerves.',
-    pos: [-26, -30],
-    size: [22, 15, 16],
-    color: '#d6c2b8',
-    marker: [-9, -30],
+    id: 'amphi',
+    name: 'Amphitheatre',
+    color: '#ece3d3',
+    roof: '#cfc4b0',
+    parts: [{ kind: 'box', at: [150, 452], size: [140, 56], height: 10 }],
+    label: [150, 452],
   },
   {
-    id: 'mech',
-    name: 'Mechanical Block',
-    info: 'Workshops, lathes and the loudest lab on campus.',
-    pos: [26, -30],
-    size: [22, 13, 18],
-    color: '#b8d6c4',
-    marker: [9, -30],
+    id: 'south',
+    name: 'Academic Block',
+    color: '#e6dccb',
+    roof: '#c2b6a2',
+    parts: [{ kind: 'box', at: [162, 530], size: [145, 96], height: 14 }],
+    label: [162, 530],
+  },
+  {
+    id: 'library',
+    name: 'BMSSA Library',
+    color: '#d9ccb4',
+    roof: '#b9ac95',
+    parts: [{ kind: 'arc', center: [420, 520], rInner: 148, rOuter: 195, from: 97, to: 158, height: 13 }],
+    label: [320, 665],
+  },
+  {
+    id: 'arch',
+    name: 'BMS School of Architecture',
+    color: '#dcd3c2',
+    roof: '#7fae79',
+    parts: [{ kind: 'box', at: [455, 695], size: [90, 58], height: 8 }],
+    label: [455, 695],
   },
   {
     id: 'canteen',
-    name: 'Canteen',
-    info: 'Chai, samosas and the best conversations between classes. End of the ride!',
-    pos: [-22, -64],
-    size: [18, 6, 12],
-    color: '#e8b27a',
-    marker: [-9, -64],
+    name: 'Kuteera Canteen',
+    color: '#e9b77d',
+    roof: '#a0522d',
+    parts: [{ kind: 'box', at: [808, 572], size: [32, 22], height: 4.5, rot: 17 }],
+    label: [808, 572],
+  },
+  {
+    id: 'vaishnavi',
+    name: "Vaishnavi's Corner",
+    color: '#f4d35e',
+    roof: '#c1121f',
+    parts: [{ kind: 'box', at: [548, 455], size: [16, 11], height: 3.2 }],
+    label: [548, 455],
   },
 ]
 
-export const SPORTS_GROUND = {
-  id: 'ground',
-  name: 'Sports Ground',
-  info: 'Cricket, football and fest-night crowds.',
-  pos: [30, -66] as [number, number],
-  size: [34, 24] as [number, number],
-  marker: [9, -64] as [number, number],
+/** Plain blocks outside campus, across the main road (no labels). */
+export const TOWN: BoxPart[] = [
+  { kind: 'box', at: [895, 40], size: [40, 70], height: 12, rot: 17 },
+  { kind: 'box', at: [870, 135], size: [85, 40], height: 10, rot: 17 },
+  { kind: 'box', at: [905, 200], size: [85, 60], height: 14, rot: 17 },
+  { kind: 'box', at: [930, 300], size: [50, 40], height: 7, rot: 17 },
+  { kind: 'box', at: [950, 400], size: [45, 50], height: 9, rot: 17 },
+]
+
+// ── Grounds, courts and parking ─────────────────────────────
+
+export type Field = {
+  id: string
+  shape: 'rect' | 'ellipse'
+  at: P
+  size: P
+  rot?: number
+  color: string
+  lines?: 'court' | 'cricket'
 }
 
-/** Roads as flat rectangles: [centerX, centerZ, width(x), depth(z)] */
-export const ROADS: [number, number, number, number][] = [
-  [0, 0, 10, 160], // main spine road from the gate
-  [0, 24, 80, 7], // cross roads
-  [0, -12, 80, 7],
-  [0, -48, 80, 7],
+export const FIELDS: Field[] = [
+  { id: 'ground', shape: 'ellipse', at: [205, 172], size: [150, 262], rot: 8, color: '#c98f5e', lines: 'cricket' },
+  { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
+  { id: 'volleyball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#4f6d6a', lines: 'court' },
+  { id: 'dirt', shape: 'rect', at: [697, 568], size: [70, 76], color: '#c4875a' },
 ]
 
-/** Size of the playable area (half-extent in metres) */
-export const WORLD_HALF = 80
+// ── Roads & paths (polylines in px, width in metres) ────────
 
-export type Landmark = { id: string; name: string; info: string; marker: [number, number] }
+export type Road = { points: P[]; width: number; surface: 'asphalt' | 'dirt' | 'paver' }
+
+export const MAIN_ROAD: Road = { points: [[690, -40], [975, 780]], width: 20, surface: 'asphalt' }
+
+export const ROADS: Road[] = [
+  // gate 1 → into campus
+  { points: [[775, 292], [700, 300], [640, 322], [560, 340], [470, 382]], width: 8, surface: 'asphalt' },
+  // into the parking lot
+  { points: [[640, 322], [622, 285]], width: 7, surface: 'asphalt' },
+  // up to the Lab Block's east end
+  { points: [[560, 340], [522, 256]], width: 5, surface: 'paver' },
+  // south of B.S. Narayan, then north to the sports ground
+  { points: [[470, 382], [290, 386], [270, 255]], width: 6, surface: 'paver' },
+  // down to the long dirt path
+  { points: [[470, 382], [452, 440]], width: 6, surface: 'paver' },
+  // the long dirt path (bike parking, Vaishnavi's Corner) → gate 2
+  { points: [[245, 442], [450, 440], [790, 432], [845, 436]], width: 9, surface: 'dirt' },
+  // to the ECE block
+  { points: [[245, 442], [242, 398]], width: 5, surface: 'paver' },
+  // to the library courtyard
+  { points: [[420, 440], [395, 575]], width: 5, surface: 'paver' },
+  // south past the volleyball court to Architecture
+  { points: [[600, 436], [600, 612], [478, 642]], width: 5, surface: 'paver' },
+  // to Kuteera canteen
+  { points: [[775, 434], [782, 560]], width: 5, surface: 'paver' },
+]
+
+// ── Compound wall along Doddaballapura Main Road, with two gates ──
+
+export const WALL: { from: P; to: P; gates: { y: number; width: number; name: string }[] } = {
+  from: [665, -20],
+  to: [890, 760],
+  gates: [
+    { y: 292, width: 16, name: 'BMSIT&M' },
+    { y: 433, width: 12, name: 'Gate 2' },
+  ],
+}
+
+/** x (px) of the wall line at a given y (px) */
+export function wallXAt(y: number) {
+  const [x1, y1] = WALL.from
+  const [x2, y2] = WALL.to
+  return x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)
+}
+
+/** unit vector along the wall, and the inward normal (pointing into campus), in world axes */
+const wdx = WALL.to[0] - WALL.from[0]
+const wdy = WALL.to[1] - WALL.from[1]
+const wlen = Math.hypot(wdx, wdy)
+export const WALL_DIR: P = [wdx / wlen, wdy / wlen]
+export const WALL_INWARD: P = [-wdy / wlen, wdx / wlen]
+
+// ── Start: on the main road, just outside gate 1, facing in ──
+
+const gate1 = toWorld([wallXAt(WALL.gates[0].y), WALL.gates[0].y])
+export const START: { pos: P; heading: number } = {
+  pos: [gate1[0] - WALL_INWARD[0] * 14, gate1[1] - WALL_INWARD[1] * 14],
+  heading: Math.atan2(WALL_INWARD[0], WALL_INWARD[1]),
+}
+
+// ── Landmarks: glowing rings you ride into ──────────────────
+
+export type Landmark = { id: string; name: string; info: string; marker: P }
 
 export const LANDMARKS: Landmark[] = [
-  ...BUILDINGS.map(({ id, name, info, marker }) => ({ id, name, info, marker })),
-  { id: SPORTS_GROUND.id, name: SPORTS_GROUND.name, info: SPORTS_GROUND.info, marker: SPORTS_GROUND.marker },
+  {
+    id: 'gate',
+    name: 'Main Gate',
+    info: 'Welcome to BMS Institute of Technology & Management, right on Doddaballapura Main Road.',
+    marker: [728, 297],
+  },
+  {
+    id: 'parking',
+    name: 'Parking',
+    info: 'Find a spot before the 9 AM rush, or good luck.',
+    marker: [628, 300],
+  },
+  {
+    id: 'lab',
+    name: 'Lab Block',
+    info: 'The long curved block of labs. Motor Heads, the college motorsport team, works out of here too.',
+    marker: [522, 262],
+  },
+  {
+    id: 'bsn',
+    name: 'B.S. Narayan Block',
+    info: 'The big block with the pyramid skylight on top. Classrooms, offices and the NCC office.',
+    marker: [452, 372],
+  },
+  {
+    id: 'ground',
+    name: 'BMSIT Sports Ground',
+    info: 'Cricket in the evenings, football on weekends, and every fest crowd.',
+    marker: [274, 262],
+  },
+  {
+    id: 'ece',
+    name: 'Department of ECE',
+    info: 'Labs full of oscilloscopes, breadboards and the smell of solder.',
+    marker: [243, 405],
+  },
+  {
+    id: 'amphi',
+    name: 'Amphitheatre',
+    info: 'Open-air stage for cultural fests, talks and performances.',
+    marker: [262, 448],
+  },
+  {
+    id: 'vaishnavi',
+    name: "Vaishnavi's Corner",
+    info: 'Snacks and chai along the long path, right where everyone parks their bikes.',
+    marker: [548, 440],
+  },
+  {
+    id: 'library',
+    name: 'BMSSA Library',
+    info: 'The curved library building. Quiet floors and last-minute exam prep.',
+    marker: [396, 570],
+  },
+  {
+    id: 'volleyball',
+    name: 'Volleyball Court',
+    info: 'Quick matches between classes.',
+    marker: [600, 560],
+  },
+  {
+    id: 'arch',
+    name: 'BMS School of Architecture',
+    info: 'Our neighbours on the same BMS campus.',
+    marker: [488, 640],
+  },
+  {
+    id: 'canteen',
+    name: 'Kuteera Canteen',
+    info: 'Chai, snacks and the best conversations on campus. End of the ride!',
+    marker: [782, 555],
+  },
 ]
+
+/** playable area in world metres: [minX, maxX, minZ, maxZ] */
+export const BOUNDS = (() => {
+  const [x0, z0] = toWorld([30, 10])
+  const [x1, z1] = toWorld([985, 745])
+  return [x0, x1, z0, z1] as const
+})()

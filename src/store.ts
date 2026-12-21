@@ -48,3 +48,6 @@ export function useGame() {
     () => state,
   )
 }
+
+/** Debug: open the page with ?top to see the whole map from above. */
+export const TOP_VIEW = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('top')

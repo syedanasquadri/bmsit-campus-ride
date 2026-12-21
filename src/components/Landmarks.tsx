@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Mesh, MeshStandardMaterial } from 'three'
-import { LANDMARKS } from '../campus'
+import { LANDMARKS, toWorld } from '../campus'
 import { getGame, player, setGame, useGame } from '../store'
 
 const RADIUS = 5
@@ -11,12 +11,14 @@ export function Landmarks() {
   const rings = useRef<(Mesh | null)[]>([])
   const { visited: visitedIds } = useGame()
 
+  const spots = LANDMARKS.map((l) => ({ ...l, w: toWorld(l.marker) }))
+
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     let nearest: string | null = null
     let best = RADIUS
-    LANDMARKS.forEach((l, i) => {
-      const d = Math.hypot(player.x - l.marker[0], player.z - l.marker[1])
+    spots.forEach((l, i) => {
+      const d = Math.hypot(player.x - l.w[0], player.z - l.w[1])
       if (d < best) {
         best = d
         nearest = l.id
@@ -41,11 +43,11 @@ export function Landmarks() {
 
   return (
     <>
-      {LANDMARKS.map((l, i) => {
+      {spots.map((l, i) => {
         const visited = visitedIds.includes(l.id)
         const color = visited ? '#2ec4b6' : '#ffb703'
         return (
-          <group key={l.id} position={[l.marker[0], 0, l.marker[1]]}>
+          <group key={l.id} position={[l.w[0], 0, l.w[1]]}>
             <mesh ref={(m) => void (rings.current[i] = m)} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[RADIUS - 1.2, RADIUS - 0.6, 40]} />
               <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.2} transparent opacity={0.85} />

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { Euler, Group, Quaternion, Vector3 } from 'three'
 import { START } from '../campus'
-import { getGame, player, readInput } from '../store'
+import { getGame, player, readInput, TOP_VIEW } from '../store'
 
 const MAX_SPEED = 14 // m/s
 const MAX_REVERSE = 4
@@ -23,7 +23,7 @@ export function Bike() {
   const frontWheel = useRef<Group>(null)
   const backWheel = useRef<Group>(null)
   const pedals = useRef<Group>(null)
-  const s = useRef({ heading: START.heading, speed: 0, lean: 0 })
+  const s = useRef({ heading: START.heading, speed: 0, lean: 0, snapped: false })
 
   useFrame(({ camera }, rawDt) => {
     const b = body.current
@@ -71,6 +71,11 @@ export function Bike() {
     // ── chase camera ──
     const camDist = 8 + Math.abs(st.speed) * 0.15
     camTarget.set(p.x - dir.x * camDist, p.y + 4 + Math.abs(st.speed) * 0.05, p.z - dir.z * camDist)
+    if (TOP_VIEW) return
+    if (!st.snapped) {
+      camera.position.copy(camTarget)
+      st.snapped = true
+    }
     camera.position.lerp(camTarget, 1 - Math.exp(-4 * dt))
     lookTarget.set(p.x + dir.x * 3, p.y + 1.2, p.z + dir.z * 3)
     camera.lookAt(lookTarget)
