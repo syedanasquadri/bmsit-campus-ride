@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LANDMARKS } from '../campus'
-import { player, setGame, useGame } from '../store'
+import { input, player, setGame, useGame } from '../store'
 import { Joystick } from './Joystick'
 import { Minimap } from './Minimap'
 
@@ -111,13 +111,24 @@ export function Hud() {
       )}
 
       {isTouch ? (
-        <Joystick />
+        <>
+          <Joystick />
+          <button
+            className="boost"
+            onPointerDown={() => (input.keys.boost = true)}
+            onPointerUp={() => (input.keys.boost = false)}
+            onPointerCancel={() => (input.keys.boost = false)}
+            onPointerLeave={() => (input.keys.boost = false)}
+          >
+            ⚡
+          </button>
+        </>
       ) : (
         <div className="keys-hint">
           <kbd>W</kbd>
           <kbd>↑</kbd> pedal <span className="sep" /> <kbd>S</kbd>
           <kbd>↓</kbd> brake <span className="sep" /> <kbd>A</kbd>
-          <kbd>D</kbd> steer
+          <kbd>D</kbd> steer <span className="sep" /> <kbd>Shift</kbd> boost
         </div>
       )}
     </>
@@ -145,10 +156,10 @@ function StartScreen() {
         </button>
         <p className="hint">
           {isTouch ? (
-            'Joystick: push up to pedal, sideways to steer. Tap the map to zoom.'
+            'Joystick: push up to pedal, sideways to steer. Hold ⚡ to boost. Tap the map to zoom.'
           ) : (
             <>
-              <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · click the map to zoom
+              <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> boost · click the map to zoom
             </>
           )}
         </p>
@@ -167,7 +178,7 @@ function Speedo() {
     const tick = () => {
       const kmh = Math.round(Math.abs(player.speed) * 3.6)
       if (num.current) num.current.textContent = String(kmh)
-      if (arc.current) arc.current.style.strokeDashoffset = String(C * (1 - Math.min(1, kmh / 50) * 0.75))
+      if (arc.current) arc.current.style.strokeDashoffset = String(C * (1 - Math.min(1, kmh / 110) * 0.75))
       raf = requestAnimationFrame(tick)
     }
     tick()

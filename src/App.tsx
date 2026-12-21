@@ -21,6 +21,8 @@ const KEYMAP: Record<string, keyof typeof input.keys> = {
   ArrowLeft: 'left',
   KeyD: 'right',
   ArrowRight: 'right',
+  ShiftLeft: 'boost',
+  ShiftRight: 'boost',
 }
 
 function useKeyboard() {
@@ -59,7 +61,7 @@ export default function App() {
         <hemisphereLight args={['#e6f4ff', '#c2c9b0', 0.9]} />
         <SunLight />
         <Suspense fallback={null}>
-          <Physics gravity={[0, -20, 0]}>
+          <Physics gravity={[0, -20, 0]} timeStep="vary">
             <Campus />
             <Details />
             <Bike />

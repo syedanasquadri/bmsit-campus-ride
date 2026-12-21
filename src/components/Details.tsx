@@ -5,11 +5,30 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Html } from '@react-three/drei'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
-import { BoxGeometry, BufferGeometry, BufferAttribute, Color, DoubleSide, InstancedMesh, Object3D, PlaneGeometry } from 'three'
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Euler,
+  InstancedMesh,
+  LatheGeometry,
+  Matrix4,
+  Object3D,
+  PlaneGeometry,
+  Quaternion,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+} from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
   BENCHES,
   BIKE_ROWS,
+  AMPHITHEATRE,
   BSN_ENTRANCE,
   BUS,
   ENTRANCES,
@@ -54,6 +73,7 @@ export function Details() {
       <StreetLamps />
       <Buntings />
       <BsnEntrance />
+      <Amphitheatre />
       {ENTRANCES.map((e, i) => (
         <Entrance key={i} e={e} />
       ))}
@@ -337,13 +357,91 @@ function Bus() {
 
 // ── two-wheeler parking ─────────────────────────────────────
 
-const BIKE_COLORS = ['#1d3557', '#d9d9d9', '#111111', '#7b2cbf', '#c1121f', '#457b9d', '#adb5bd', '#264653', '#e9ecef']
+// Two kinds, each built by merging simple shapes into one geometry per material
+// (body colour / dark parts / chrome), then instanced: ~8 draw calls for 200+ bikes.
+
+type Part = [BufferGeometry, [number, number, number], [number, number, number]?]
+
+function build(parts: Part[]) {
+  const geos = parts.map(([g, p, r = [0, 0, 0]]) => {
+    const m = new Matrix4().compose(new Vector3(...p), new Quaternion().setFromEuler(new Euler(...r)), new Vector3(1, 1, 1))
+    return g.toNonIndexed().applyMatrix4(m)
+  })
+  const merged = mergeGeometries(geos) as BufferGeometry
+  merged.computeVertexNormals()
+  return merged
+}
+const ell = (x: number, y: number, z: number) => new SphereGeometry(1, 12, 8).scale(x, y, z)
+const cyl = (r: number, h: number, seg = 10) => new CylinderGeometry(r, r, h, seg)
+const box = (x: number, y: number, z: number) => new BoxGeometry(x, y, z)
+
+const SCOOTER = {
+  body: build([
+    [box(0.5, 0.78, 0.1), [0, 0.72, 0.42], [-0.25, 0, 0]], // leg shield
+    [box(0.24, 0.16, 0.42), [0, 0.5, 0.6]], // front mudguard
+    [box(0.34, 0.07, 0.55), [0, 0.34, 0.04]], // floorboard
+    [ell(0.24, 0.21, 0.5), [0, 0.62, -0.36]], // rounded rear body
+    [box(0.36, 0.17, 0.22), [0, 1.08, 0.5]], // handlebar cover
+  ]),
+  dark: build([
+    [box(0.3, 0.1, 0.64), [0, 0.86, -0.3]], // seat
+    [box(0.7, 0.04, 0.04), [0, 1.1, 0.47]], // handlebar
+    [cyl(0.035, 0.6), [0, 0.78, 0.56], [-0.25, 0, 0]], // steering stem
+    [box(0.12, 0.2, 0.3), [0.12, 0.36, -0.45]], // engine side
+  ]),
+  chrome: build([
+    [box(0.18, 0.08, 0.03), [0, 1.08, 0.62]], // headlight
+    [cyl(0.03, 0.4), [-0.16, 0.36, -0.55], [Math.PI / 2, 0, 0]], // silencer
+    [cyl(0.012, 0.22), [0.3, 1.2, 0.47]], // mirror stalks
+    [cyl(0.012, 0.22), [-0.3, 1.2, 0.47]],
+    [ell(0.06, 0.04, 0.02), [0.3, 1.32, 0.47]],
+    [ell(0.06, 0.04, 0.02), [-0.3, 1.32, 0.47]],
+  ]),
+}
+
+const MOTO = {
+  body: build([
+    [ell(0.21, 0.15, 0.36), [0, 0.88, 0.14]], // fuel tank
+    [box(0.2, 0.12, 0.48), [0, 0.84, -0.5], [0.15, 0, 0]], // tail panel
+    [box(0.13, 0.04, 0.38), [0, 0.58, 0.62]], // front mudguard
+    [box(0.26, 0.22, 0.12), [0, 1.0, 0.68], [-0.25, 0, 0]], // headlight visor
+  ]),
+  dark: build([
+    [box(0.27, 0.09, 0.6), [0, 0.92, -0.26]], // seat
+    [box(0.26, 0.32, 0.38), [0, 0.5, 0.03]], // engine
+    [box(0.06, 0.06, 1.0), [0, 0.68, -0.02], [-0.12, 0, 0]], // frame
+    [cyl(0.025, 0.66), [0.09, 0.66, 0.55], [-0.35, 0, 0]], // fork
+    [cyl(0.025, 0.66), [-0.09, 0.66, 0.55], [-0.35, 0, 0]],
+    [box(0.72, 0.035, 0.035), [0, 1.1, 0.52]], // handlebar
+    [box(0.05, 0.05, 0.62), [0.1, 0.33, -0.33], [0.1, 0, 0]], // swing arm
+  ]),
+  chrome: build([
+    [cyl(0.05, 0.78), [0.19, 0.4, -0.26], [Math.PI / 2 - 0.12, 0, 0]], // exhaust
+    [cyl(0.085, 0.05, 14), [0, 1.0, 0.75], [Math.PI / 2, 0, 0]], // headlight
+    [cyl(0.012, 0.22), [0.31, 1.22, 0.52]], // mirror stalks
+    [cyl(0.012, 0.22), [-0.31, 1.22, 0.52]],
+    [ell(0.06, 0.04, 0.02), [0.31, 1.34, 0.52]],
+    [ell(0.06, 0.04, 0.02), [-0.31, 1.34, 0.52]],
+  ]),
+}
+
+const TYRE = build([
+  [new TorusGeometry(0.24, 0.075, 8, 18), [0, 0.31, 0.62], [0, Math.PI / 2, 0]],
+  [new TorusGeometry(0.24, 0.075, 8, 18), [0, 0.31, -0.62], [0, Math.PI / 2, 0]],
+])
+const RIMS = build([
+  [cyl(0.15, 0.06, 12), [0, 0.31, 0.62], [0, 0, Math.PI / 2]],
+  [cyl(0.15, 0.06, 12), [0, 0.31, -0.62], [0, 0, Math.PI / 2]],
+])
+
+const SCOOTER_COLORS = ['#f4f5f6', '#c1121f', '#1d4f91', '#8a9097', '#1b1d22', '#e9e1cf', '#6b1f2a', '#2a9d8f', '#f4a261', '#ffffff']
+const MOTO_COLORS = ['#111111', '#1b1d22', '#c1121f', '#1d4f91', '#3a3f47', '#6b1f2a', '#111111']
 
 function TwoWheelers() {
   const longRoad = ROADS[6]
   const [a, b] = [longRoad.points[1], longRoad.points[2]]
 
-  const { bikes, rows } = useMemo(() => {
+  const { scooters, motos, rows } = useMemo(() => {
     const [ax, az] = toWorld(a)
     const [bx, bz] = toWorld(b)
     const len = Math.hypot(bx - ax, bz - az)
@@ -351,7 +449,9 @@ function TwoWheelers() {
     const dz = (bz - az) / len
     const heading = Math.atan2(dx, dz)
     const off = longRoad.width / 2 - 1.3
-    const bikes: { x: number; z: number; rot: number; color: string }[] = []
+    type B = { x: number; z: number; rot: number; color: string }
+    const scooters: B[] = []
+    const motos: B[] = []
     const rows: { x: number; z: number; len: number; rot: number }[] = []
     let k = 0
     for (const row of BIKE_ROWS) {
@@ -360,72 +460,75 @@ function TwoWheelers() {
       const nx = -dz * row.side
       const nz = dx * row.side
       const rowLen = (t1 - t0) * len
-      const count = Math.floor(rowLen / 0.95)
+      const count = Math.floor(rowLen / 0.9)
       for (let i = 0; i < count; i++) {
         const t = t0 + ((i + 0.5) / count) * (t1 - t0)
         k = (k * 31 + 7) % 97
         if (k % 9 === 0) continue // a few gaps
-        bikes.push({
+        const isScooter = k % 5 < 3
+        ;(isScooter ? scooters : motos).push({
           x: ax + dx * t * len + nx * off,
           z: az + dz * t * len + nz * off,
           rot: Math.atan2(nx, nz) + 0.45 * row.side + ((k % 5) - 2) * 0.04,
-          color: BIKE_COLORS[k % BIKE_COLORS.length],
+          color: isScooter ? SCOOTER_COLORS[k % SCOOTER_COLORS.length] : MOTO_COLORS[k % MOTO_COLORS.length],
         })
       }
       const tm = (t0 + t1) / 2
       rows.push({ x: ax + dx * tm * len + nx * off, z: az + dz * tm * len + nz * off, len: rowLen, rot: heading })
     }
-    return { bikes, rows }
+    return { scooters, motos, rows }
   }, [a, b, longRoad.width])
-
-  const body = useRef<InstancedMesh>(null)
-  const seat = useRef<InstancedMesh>(null)
-  const wheel = useRef<InstancedMesh>(null)
-
-  useLayoutEffect(() => {
-    const o = new Object3D()
-    const c = new Color()
-    const child = new Object3D()
-    o.add(child)
-    bikes.forEach((bk, i) => {
-      o.position.set(bk.x, 0, bk.z)
-      o.rotation.set(0, bk.rot, 0)
-      o.updateMatrixWorld()
-      const put = (mesh: InstancedMesh, idx: number, px: number, py: number, pz: number, rz = 0) => {
-        child.position.set(px, py, pz)
-        child.rotation.set(0, 0, rz)
-        child.updateMatrixWorld()
-        mesh.setMatrixAt(idx, child.matrixWorld)
-      }
-      put(body.current!, i, 0, 0.55, 0)
-      body.current!.setColorAt(i, c.set(bk.color))
-      put(seat.current!, i, 0, 0.88, -0.15)
-      put(wheel.current!, i * 2, 0, 0.27, 0.62, Math.PI / 2)
-      put(wheel.current!, i * 2 + 1, 0, 0.27, -0.62, Math.PI / 2)
-    })
-    for (const m of [body.current!, seat.current!, wheel.current!]) m.instanceMatrix.needsUpdate = true
-    if (body.current!.instanceColor) body.current!.instanceColor.needsUpdate = true
-  }, [bikes])
 
   return (
     <>
-      <instancedMesh ref={body} args={[undefined, undefined, bikes.length]} castShadow>
-        <boxGeometry args={[0.38, 0.5, 1.45]} />
-        <meshStandardMaterial />
-      </instancedMesh>
-      <instancedMesh ref={seat} args={[undefined, undefined, bikes.length]}>
-        <boxGeometry args={[0.3, 0.12, 0.7]} />
-        <meshStandardMaterial color="#151515" />
-      </instancedMesh>
-      <instancedMesh ref={wheel} args={[undefined, undefined, bikes.length * 2]}>
-        <cylinderGeometry args={[0.27, 0.27, 0.1, 10]} />
-        <meshStandardMaterial color="#1b1b1b" />
-      </instancedMesh>
+      <BikeSet list={scooters} kit={SCOOTER} />
+      <BikeSet list={motos} kit={MOTO} />
       <RigidBody type="fixed" colliders={false}>
         {rows.map((r, i) => (
           <CuboidCollider key={i} args={[0.9, 0.6, r.len / 2]} position={[r.x, 0.6, r.z]} rotation={[0, r.rot, 0]} />
         ))}
       </RigidBody>
+    </>
+  )
+}
+
+function BikeSet({ list, kit }: { list: { x: number; z: number; rot: number; color: string }[]; kit: typeof SCOOTER }) {
+  const body = useRef<InstancedMesh>(null)
+  const dark = useRef<InstancedMesh>(null)
+  const chrome = useRef<InstancedMesh>(null)
+  const tyre = useRef<InstancedMesh>(null)
+  const rim = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const o = new Object3D()
+    const c = new Color()
+    list.forEach((bk, i) => {
+      o.position.set(bk.x, 0, bk.z)
+      o.rotation.set(0, bk.rot, 0.1) // leaning on the side stand
+      o.updateMatrix()
+      for (const m of [body, dark, chrome, tyre, rim]) m.current!.setMatrixAt(i, o.matrix)
+      body.current!.setColorAt(i, c.set(bk.color))
+    })
+    for (const m of [body, dark, chrome, tyre, rim]) m.current!.instanceMatrix.needsUpdate = true
+    if (body.current!.instanceColor) body.current!.instanceColor.needsUpdate = true
+  }, [list])
+  const n = list.length
+  return (
+    <>
+      <instancedMesh ref={body} args={[kit.body, undefined, n]} castShadow>
+        <meshStandardMaterial metalness={0.4} roughness={0.3} />
+      </instancedMesh>
+      <instancedMesh ref={dark} args={[kit.dark, undefined, n]}>
+        <meshStandardMaterial color="#1c1c1e" roughness={0.6} />
+      </instancedMesh>
+      <instancedMesh ref={chrome} args={[kit.chrome, undefined, n]}>
+        <meshStandardMaterial color="#dfe4ea" metalness={0.9} roughness={0.2} />
+      </instancedMesh>
+      <instancedMesh ref={tyre} args={[TYRE, undefined, n]}>
+        <meshStandardMaterial color="#141414" roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={rim} args={[RIMS, undefined, n]}>
+        <meshStandardMaterial color="#9aa0a6" metalness={0.8} roughness={0.3} />
+      </instancedMesh>
     </>
   )
 }
@@ -944,6 +1047,56 @@ function Entrance({ e }: { e: (typeof ENTRANCES)[number] }) {
           </mesh>
         </group>
       ))}
+    </group>
+  )
+}
+
+// ── open-air amphitheatre in the Academic Block courtyard ──
+// Stepped half-ring of seats (a lathe of a stair profile) facing a stage on the west.
+
+const seatsGeo = (() => {
+  const pts: Vector2[] = [new Vector2(4.2, 0)]
+  const tiers = 6
+  for (let i = 0; i < tiers; i++) {
+    const r = 4.2 + i * 1.05
+    const y = (i + 1) * 0.38
+    pts.push(new Vector2(r, y), new Vector2(r + 1.05, y))
+  }
+  pts.push(new Vector2(4.2 + tiers * 1.05, 0))
+  return new LatheGeometry(pts, 28, 0, Math.PI)
+})()
+
+function Amphitheatre() {
+  const [x, z] = toWorld(AMPHITHEATRE.at)
+  return (
+    <group position={[x, 0, z]}>
+      <mesh geometry={seatsGeo} castShadow receiveShadow>
+        <meshStandardMaterial color="#c9c3b8" side={DoubleSide} />
+      </mesh>
+      {/* stage platform with a backdrop wall */}
+      <mesh position={[-1.6, 0.35, 0]} castShadow receiveShadow>
+        <boxGeometry args={[4.2, 0.7, 8]} />
+        <meshStandardMaterial color="#8d6e63" />
+      </mesh>
+      <mesh position={[-3.6, 2.4, 0]} castShadow>
+        <boxGeometry args={[0.3, 4.8, 9]} />
+        <meshStandardMaterial color="#f2f1ec" />
+      </mesh>
+      <mesh position={[-3.44, 2.8, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[7, 1]} />
+        <meshBasicMaterial map={textTexture([{ text: 'AMPHITHEATRE', color: '#ffffff' }], { bg: '#a55eea', w: 1024, h: 140 })} />
+      </mesh>
+      {/* colourful fest banners on the backdrop */}
+      {[-3, -1, 1, 3].map((bz, i) => (
+        <mesh key={bz} position={[-3.42, 1.4, bz]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[1.4, 1.6]} />
+          <meshBasicMaterial color={FLAG_COLORS[i * 2]} />
+        </mesh>
+      ))}
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[2.1, 0.35, 4]} position={[-1.6, 0.35, 0]} />
+        <CuboidCollider args={[0.15, 2.4, 4.5]} position={[-3.6, 2.4, 0]} />
+      </RigidBody>
     </group>
   )
 }

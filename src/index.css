@@ -626,3 +626,23 @@ kbd {
     font-size: 24px;
   }
 }
+
+.boost {
+  position: fixed;
+  right: 22px;
+  bottom: 44px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(135deg, #ffd23f, #ff7a18);
+  font-size: 34px;
+  box-shadow: var(--shadow), inset 0 -5px 0 rgba(0, 0, 0, 0.15);
+  z-index: 15;
+  touch-action: none;
+}
+
+.boost:active {
+  transform: scale(0.94);
+  filter: brightness(1.1);
+}

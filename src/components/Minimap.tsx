@@ -5,7 +5,7 @@ import { getGame, player } from '../store'
 const MAP_X0 = -210 // the map now extends west of the reference screenshot (Boys Hostel)
 const MAP_Y0 = -50
 const MAP_W = 1200
-const MAP_H = 800
+const MAP_H = 860
 const ROAD_COLOR: Record<Road['surface'], string> = { asphalt: '#6b6f76', dirt: '#c98d5c', paver: '#c0664a' }
 
 /** Draw the static campus map once (in map pixels, same as campus.ts). */

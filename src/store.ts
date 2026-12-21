@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 /** Live input, written by keyboard + touch joystick, read every frame by the bike. */
 export const input = {
-  keys: { up: false, down: false, left: false, right: false },
+  keys: { up: false, down: false, left: false, right: false, boost: false },
   joy: { x: 0, y: 0 },
 }
 

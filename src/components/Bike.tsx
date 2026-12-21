@@ -3,13 +3,14 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { Euler, Group, Quaternion, Vector3 } from 'three'
 import { START } from '../campus'
-import { getGame, player, readInput, TOP_VIEW } from '../store'
+import { getGame, input, player, readInput, TOP_VIEW } from '../store'
 
-const MAX_SPEED = 14 // m/s
+const MAX_SPEED = 22 // m/s (~80 km/h, arcade fast)
+const BOOST_SPEED = 30 // with Shift / the ⚡ button
 const MAX_REVERSE = 4
-const ACCEL = 9
-const BRAKE = 18
-const TURN_RATE = 1.9 // rad/s at cruising speed
+const ACCEL = 14
+const BRAKE = 26
+const TURN_RATE = 2.2 // rad/s at cruising speed
 const WHEEL_R = 0.45
 
 const tmpQuat = new Quaternion()
@@ -28,7 +29,7 @@ export function Bike() {
   useFrame(({ camera }, rawDt) => {
     const b = body.current
     if (!b) return
-    const dt = Math.min(rawDt, 0.05)
+    const dt = Math.min(rawDt, 0.1)
     const st = s.current
     const { forward, turn } = getGame().started ? readInput() : { forward: 0, turn: 0 }
 
@@ -36,7 +37,9 @@ export function Bike() {
     if (forward > 0) st.speed += ACCEL * forward * dt
     else if (forward < 0) st.speed += (st.speed > 0 ? BRAKE : ACCEL * 0.6) * forward * dt
     else st.speed *= 1 - 1.2 * dt // coast to a stop
-    st.speed = Math.max(-MAX_REVERSE, Math.min(MAX_SPEED, st.speed))
+    const top = input.keys.boost && forward > 0 ? BOOST_SPEED : MAX_SPEED
+    if (input.keys.boost && forward > 0) st.speed += ACCEL * 0.8 * dt
+    st.speed = Math.max(-MAX_REVERSE, Math.min(top, st.speed))
 
     // ── steering (only turns while moving, like a real bike) ──
     const grip = Math.max(-1, Math.min(1, st.speed / 5))

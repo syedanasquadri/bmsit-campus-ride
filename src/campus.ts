@@ -61,6 +61,22 @@ export type Building = {
 
 export const BUILDINGS: Building[] = [
   {
+    id: 'academic',
+    accent: '#fa8231',
+    name: 'Academic Block',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
+    // four wings round a central courtyard; the Amphitheatre sits in the middle
+    parts: [
+      { kind: 'box', at: [160, 366], size: [130, 66], height: 18 }, // north wing (Dept. of ECE)
+      { kind: 'box', at: [162, 546], size: [146, 66], height: 18 }, // south wing
+      { kind: 'box', at: [112, 456], size: [48, 114], height: 16 }, // west wing
+      { kind: 'box', at: [214, 416], size: [38, 34], height: 16 }, // east wing, north half
+      { kind: 'box', at: [214, 496], size: [38, 34], height: 16 }, // east wing, south half (gap = courtyard gateway)
+    ],
+    label: [160, 366],
+  },
+  {
     id: 'hostel',
     accent: '#e67e22',
     name: 'Boys Hostel',
@@ -93,33 +109,6 @@ export const BUILDINGS: Building[] = [
     ],
     label: [372, 312],
     skylight: [362, 330],
-  },
-  {
-    id: 'ece',
-    accent: '#20bf6b',
-    name: 'Department of ECE',
-    color: '#f2f1ec',
-    roof: '#c9c6bd',
-    parts: [{ kind: 'box', at: [160, 375], size: [110, 92], height: 18 }],
-    label: [160, 375],
-  },
-  {
-    id: 'amphi',
-    accent: '#a55eea',
-    name: 'Amphitheatre',
-    color: '#f2f1ec',
-    roof: '#c9c6bd',
-    parts: [{ kind: 'box', at: [150, 452], size: [140, 56], height: 10 }],
-    label: [150, 452],
-  },
-  {
-    id: 'south',
-    accent: '#fa8231',
-    name: 'Academic Block',
-    color: '#f2f1ec',
-    roof: '#c9c6bd',
-    parts: [{ kind: 'box', at: [162, 530], size: [145, 96], height: 18 }],
-    label: [162, 530],
   },
   {
     id: 'library',
@@ -164,6 +153,7 @@ export type Field = {
 
 export const FIELDS: Field[] = [
   { id: 'ground', shape: 'ellipse', at: [160, 168], size: [136, 250], rot: 8, color: '#d9915a', lines: 'cricket' },
+  { id: 'courtyard', shape: 'rect', at: [176, 456], size: [80, 114], color: '#cdbb9e' },
   { id: 'labplaza', shape: 'rect', at: [404, 191], size: [64, 20], rot: -3, color: '#b4644c' },
   { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
   { id: 'basketball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#8f8a84', lines: 'basketball' },
@@ -216,7 +206,17 @@ export const ROADS: Road[] = [
       [14, 300],
       [40, 420],
       [48, 530],
-      [92, 530],
+      [52, 610],
+      [140, 624],
+      [236, 628],
+      [270, 672],
+      [314, 706],
+      [365, 727],
+      [402, 735],
+      [455, 744],
+      [525, 740],
+      [530, 662],
+      [478, 642],
     ],
     width: 8,
     surface: 'asphalt',
@@ -244,13 +244,15 @@ export const ROADS: Road[] = [
   },
   // paved paths from each building entrance to the nearest road
   { points: [[404, 186], [403, 199]], width: 5, surface: 'paver' }, // Lab Block
-  { points: [[219, 375], [284, 375]], width: 3.5, surface: 'paver' }, // ECE → west road
-  { points: [[222, 452], [246, 450]], width: 3.5, surface: 'paver' }, // Amphitheatre
-  { points: [[238, 530], [258, 530], [258, 452]], width: 3.5, surface: 'paver' }, // Academic Block east
+  { points: [[227, 366], [287, 366]], width: 3.5, surface: 'paver' }, // ECE (north wing) → west road
+  { points: [[206, 456], [246, 448]], width: 7, surface: 'paver' }, // courtyard gateway → long road
+  { points: [[237, 546], [258, 546], [258, 452]], width: 3.5, surface: 'paver' }, // Academic Block south wing
   { points: [[336, 630], [372, 596], [395, 574]], width: 3.5, surface: 'paver' }, // Library
   { points: [[455, 663], [478, 642]], width: 3.5, surface: 'paver' }, // Architecture
   { points: [[-25, 160], [8, 160]], width: 3.5, surface: 'paver' }, // Hostel A
   { points: [[-47, 320], [14, 320]], width: 3.5, surface: 'paver' }, // Hostel B
+  { points: [[86, 456], [42, 456]], width: 3.5, surface: 'paver' }, // Academic Block west wing → outer road
+  { points: [[301, 679], [292, 690]], width: 3.5, surface: 'paver' }, // Library outer entrance
 ]
 
 // ── Compound wall along Doddaballapura Main Road, with two gates ──
@@ -354,15 +356,15 @@ export const LANDMARKS: Landmark[] = [
     color: '#54a0ff',
     name: 'Department of ECE',
     info: 'Labs full of oscilloscopes, breadboards and the smell of solder.',
-    marker: [243, 405],
+    marker: [244, 376],
   },
   {
     id: 'amphi',
     emoji: '🎭',
     color: '#5f27cd',
     name: 'Amphitheatre',
-    info: 'Open-air stage for cultural fests, talks and performances.',
-    marker: [262, 448],
+    info: 'The open-air amphitheatre in the courtyard at the centre of the Academic Block: fests, talks and performances.',
+    marker: [196, 456],
   },
   {
     id: 'library',
@@ -409,7 +411,7 @@ export const LANDMARKS: Landmark[] = [
 /** playable area in world metres: [minX, maxX, minZ, maxZ] */
 export const BOUNDS = (() => {
   const [x0, z0] = toWorld([-200, -40])
-  const [x1, z1] = toWorld([985, 745])
+  const [x1, z1] = toWorld([985, 790])
   return [x0, x1, z0, z1] as const
 })()
 
@@ -454,8 +456,9 @@ export const PEOPLE_GROUPS: { at: P; count: number }[] = [
   { at: [428, 192], count: 5 }, // Lab Block entrance
   { at: [462, 352], count: 4 }, // B.S. Narayan
   { at: [244, 236], count: 4 }, // sports ground edge
-  { at: [228, 426], count: 4 }, // ECE
-  { at: [272, 466], count: 6 }, // Amphitheatre
+  { at: [240, 392], count: 4 }, // ECE
+  { at: [178, 432], count: 6 }, // Amphitheatre courtyard
+  { at: [180, 484], count: 5 },
   { at: [548, 470], count: 4 }, // by the two-wheeler parking
   { at: [372, 594], count: 4 }, // library courtyard
   { at: [612, 592], count: 3 }, // basketball spectators
@@ -488,12 +491,15 @@ export const TREE_BELTS: { from: P; to: P; tall?: boolean }[] = [
 /** Building entrances: point on the wall (px), direction it faces (deg: 0 east, 90 south), door width (m) */
 export const ENTRANCES: { name: string; at: P; faceDeg: number; width: number; color: string }[] = [
   { name: 'LAB BLOCK', at: [404, 180], faceDeg: 93, width: 6, color: '#ff7f50' },
-  { name: 'DEPARTMENT OF ECE', at: [215, 375], faceDeg: 0, width: 4, color: '#20bf6b' },
-  { name: 'AMPHITHEATRE', at: [220, 452], faceDeg: 0, width: 4, color: '#a55eea' },
-  { name: 'ACADEMIC BLOCK', at: [235, 530], faceDeg: 0, width: 5, color: '#fa8231' },
-  { name: 'ACADEMIC BLOCK', at: [89, 530], faceDeg: 180, width: 4, color: '#fa8231' },
+  { name: 'DEPARTMENT OF ECE', at: [225, 366], faceDeg: 0, width: 4, color: '#20bf6b' },
+  { name: 'ACADEMIC BLOCK', at: [235, 546], faceDeg: 0, width: 5, color: '#fa8231' },
+  { name: 'ACADEMIC BLOCK', at: [88, 456], faceDeg: 180, width: 4, color: '#fa8231' },
+  { name: 'BMSSA LIBRARY', at: [303, 676], faceDeg: 127, width: 4, color: '#0fb9b1' },
   { name: 'BMSSA LIBRARY', at: [331, 637], faceDeg: -52, width: 5, color: '#0fb9b1' },
   { name: 'SCHOOL OF ARCHITECTURE', at: [455, 666], faceDeg: -90, width: 4, color: '#eb3b5a' },
   { name: 'BOYS HOSTEL', at: [-28, 160], faceDeg: 0, width: 4, color: '#e67e22' },
   { name: 'BOYS HOSTEL', at: [-50, 320], faceDeg: 0, width: 4, color: '#e67e22' },
 ]
+
+/** Open-air amphitheatre in the Academic Block courtyard: centre (px), seats face west towards the stage */
+export const AMPHITHEATRE = { at: [146, 456] as P }
