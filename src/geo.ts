@@ -80,7 +80,7 @@ function inArc(x: number, z: number, p: ArcPart, margin: number) {
 
 /** Is this world point free for a tree? */
 /** buildingMargin: how far trees keep away from walls (m) */
-export function isFreeForTree(x: number, z: number, roadMargin = 3.6, buildingMargin = 9) {
+export function isFreeForTree(x: number, z: number, roadMargin = 3.6, buildingMargin = 16) {
   // stay inside the campus wall (with a margin)
   const pxX = x / SCALE + ORIGIN[0]
   const pxY = z / SCALE + ORIGIN[1]
