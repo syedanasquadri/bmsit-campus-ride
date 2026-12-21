@@ -574,7 +574,7 @@ function Trees() {
     for (let i = 0; i < 900; i++) {
       const bx = x0 + r() * (x1 - x0)
       const bz = z0 + r() * (z1 - z0)
-      if (isFreeForTree(bx, bz, 1.6)) bushes.push({ x: bx, z: bz, s: 0.5 + r() * 0.8, tint: Math.floor(r() * 5) })
+      if (isFreeForTree(bx, bz, 1.6, 3)) bushes.push({ x: bx, z: bz, s: 0.5 + r() * 0.8, tint: Math.floor(r() * 5) })
     }
     return { trees, bushes }
   }, [])

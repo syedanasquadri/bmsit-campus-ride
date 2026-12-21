@@ -68,13 +68,13 @@ export const BUILDINGS: Building[] = [
     roof: '#c9c6bd',
     // four wings round a central courtyard; the Amphitheatre sits in the middle
     parts: [
-      { kind: 'box', at: [160, 366], size: [130, 66], height: 18 }, // north wing (Dept. of ECE)
-      { kind: 'box', at: [162, 546], size: [146, 66], height: 18 }, // south wing
-      { kind: 'box', at: [112, 456], size: [48, 114], height: 16 }, // west wing
-      { kind: 'box', at: [214, 416], size: [38, 34], height: 16 }, // east wing, north half
-      { kind: 'box', at: [214, 496], size: [38, 34], height: 16 }, // east wing, south half (gap = courtyard gateway)
+      { kind: 'box', at: [145, 366], size: [130, 66], height: 18 }, // north wing (Dept. of ECE)
+      { kind: 'box', at: [147, 546], size: [146, 66], height: 18 }, // south wing
+      { kind: 'box', at: [97, 456], size: [48, 114], height: 16 }, // west wing
+      { kind: 'box', at: [199, 416], size: [38, 34], height: 16 }, // east wing, north half
+      { kind: 'box', at: [199, 496], size: [38, 34], height: 16 }, // east wing, south half (gap = courtyard gateway)
     ],
-    label: [160, 366],
+    label: [145, 366],
   },
   {
     id: 'hostel',
@@ -113,20 +113,20 @@ export const BUILDINGS: Building[] = [
   {
     id: 'library',
     accent: '#0fb9b1',
-    name: 'BMSSA Library',
+    name: 'BMSSA',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'arc', center: [420, 520], rInner: 148, rOuter: 195, from: 97, to: 158, height: 14 }],
-    label: [320, 665],
+    parts: [{ kind: 'arc', center: [440, 528], rInner: 148, rOuter: 195, from: 105, to: 150, height: 14 }],
+    label: [334, 664],
   },
   {
     id: 'arch',
-    accent: '#eb3b5a',
-    name: 'BMS School of Architecture',
-    color: '#f2f1ec',
-    roof: '#7fae79',
-    parts: [{ kind: 'box', at: [455, 695], size: [90, 58], height: 8 }],
-    label: [455, 695],
+    accent: '#0a3d8f',
+    name: 'Indian Bank',
+    color: '#f4f4f0',
+    roof: '#c9c6bd',
+    parts: [{ kind: 'box', at: [455, 694], size: [44, 28], height: 4.5 }],
+    label: [455, 694],
   },
 ]
 
@@ -153,7 +153,9 @@ export type Field = {
 
 export const FIELDS: Field[] = [
   { id: 'ground', shape: 'ellipse', at: [160, 168], size: [136, 250], rot: 8, color: '#d9915a', lines: 'cricket' },
-  { id: 'courtyard', shape: 'rect', at: [176, 456], size: [80, 114], color: '#cdbb9e' },
+  { id: 'courtyard', shape: 'rect', at: [161, 456], size: [80, 114], color: '#cdbb9e' },
+  { id: 'bmssa-in', shape: 'rect', at: [356, 637], size: [34, 18], rot: 37.5, color: '#b4644c' },
+  { id: 'bmssa-out', shape: 'rect', at: [317, 691], size: [28, 14], rot: 37, color: '#b4644c' },
   { id: 'labplaza', shape: 'rect', at: [404, 191], size: [64, 20], rot: -3, color: '#b4644c' },
   { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
   { id: 'basketball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#8f8a84', lines: 'basketball' },
@@ -185,7 +187,7 @@ export const ROADS: Road[] = [
   { points: [[245, 442], [242, 398]], width: 6, surface: 'asphalt' },
   // to the library courtyard
   { points: [[420, 440], [395, 575]], width: 5, surface: 'paver' },
-  // south past the volleyball court to Architecture
+  // south past the volleyball court to the Indian Bank
   { points: [[600, 436], [600, 612], [478, 642]], width: 6, surface: 'asphalt' },
   // red paved walkway to Kuteera (kept last: see WALK_ROADS indexes)
   { points: [[775, 434], [782, 560]], width: 4, surface: 'paver' },
@@ -244,15 +246,18 @@ export const ROADS: Road[] = [
   },
   // paved paths from each building entrance to the nearest road
   { points: [[404, 186], [403, 199]], width: 5, surface: 'paver' }, // Lab Block
-  { points: [[227, 366], [287, 366]], width: 3.5, surface: 'paver' }, // ECE (north wing) → west road
-  { points: [[206, 456], [246, 448]], width: 7, surface: 'paver' }, // courtyard gateway → long road
-  { points: [[237, 546], [258, 546], [258, 452]], width: 3.5, surface: 'paver' }, // Academic Block south wing
-  { points: [[336, 630], [372, 596], [395, 574]], width: 3.5, surface: 'paver' }, // Library
-  { points: [[455, 663], [478, 642]], width: 3.5, surface: 'paver' }, // Architecture
+  { points: [[212, 366], [287, 366]], width: 3.5, surface: 'paver' }, // ECE (north wing) → west road
+  { points: [[191, 456], [246, 448]], width: 7, surface: 'paver' }, // courtyard gateway → long road
+  { points: [[222, 546], [258, 546], [258, 452]], width: 3.5, surface: 'paver' }, // Academic Block south wing
+  { points: [[351, 644], [373, 615], [395, 575]], width: 4, surface: 'paver' }, // BMSSA inner entrance → courtyard path
+  { points: [[455, 678], [478, 642]], width: 3.5, surface: 'paver' }, // Indian Bank
   { points: [[-25, 160], [8, 160]], width: 3.5, surface: 'paver' }, // Hostel A
   { points: [[-47, 320], [14, 320]], width: 3.5, surface: 'paver' }, // Hostel B
-  { points: [[86, 456], [42, 456]], width: 3.5, surface: 'paver' }, // Academic Block west wing → outer road
-  { points: [[301, 679], [292, 690]], width: 3.5, surface: 'paver' }, // Library outer entrance
+  { points: [[71, 456], [42, 456]], width: 3.5, surface: 'paver' }, // Academic Block west wing → outer road
+  { points: [[399, 655], [388, 651], [377, 646], [367, 640], [358, 634], [349, 626], [340, 618], [333, 609], [326, 599]], width: 4, surface: 'paver' }, // promenade along the inside of BMSSA
+  { points: [[326, 599], [262, 556]], width: 3.5, surface: 'paver' }, // promenade → Academic Block path
+  { points: [[399, 655], [440, 652], [478, 642]], width: 3.5, surface: 'paver' }, // promenade → Indian Bank road
+  { points: [[321, 685], [312, 698]], width: 4, surface: 'paver' }, // BMSSA outer entrance → outer road
 ]
 
 // ── Compound wall along Doddaballapura Main Road, with two gates ──
@@ -364,14 +369,14 @@ export const LANDMARKS: Landmark[] = [
     color: '#5f27cd',
     name: 'Amphitheatre',
     info: 'The open-air amphitheatre in the courtyard at the centre of the Academic Block: fests, talks and performances.',
-    marker: [196, 456],
+    marker: [181, 456],
   },
   {
     id: 'library',
-    emoji: '📚',
+    emoji: '📐',
     color: '#00d2d3',
-    name: 'BMSSA Library',
-    info: 'The curved library building. Quiet floors and last-minute exam prep.',
+    name: 'BMSSA',
+    info: 'BMS School of Architecture: the curved building, full of studios, models and late-night juries.',
     marker: [396, 570],
   },
   {
@@ -392,11 +397,11 @@ export const LANDMARKS: Landmark[] = [
   },
   {
     id: 'arch',
-    emoji: '📐',
-    color: '#10ac84',
-    name: 'BMS School of Architecture',
-    info: 'Our neighbours on the same BMS campus.',
-    marker: [488, 640],
+    emoji: '🏦',
+    color: '#0a3d8f',
+    name: 'Indian Bank',
+    info: 'A small Indian Bank branch with an ATM, for fee payments and quick cash.',
+    marker: [480, 660],
   },
   {
     id: 'canteen',
@@ -457,12 +462,12 @@ export const PEOPLE_GROUPS: { at: P; count: number }[] = [
   { at: [462, 352], count: 4 }, // B.S. Narayan
   { at: [244, 236], count: 4 }, // sports ground edge
   { at: [240, 392], count: 4 }, // ECE
-  { at: [178, 432], count: 6 }, // Amphitheatre courtyard
-  { at: [180, 484], count: 5 },
+  { at: [163, 432], count: 6 }, // Amphitheatre courtyard
+  { at: [165, 484], count: 5 },
   { at: [548, 470], count: 4 }, // by the two-wheeler parking
   { at: [372, 594], count: 4 }, // library courtyard
   { at: [612, 592], count: 3 }, // basketball spectators
-  { at: [500, 656], count: 3 }, // Architecture
+  { at: [500, 676], count: 3 }, // queue outside the Indian Bank ATM
   { at: [760, 536], count: 3 }, // Kuteera path
   { at: [-20, 250], count: 5 }, // outside the Boys Hostel
   { at: [-25, 120], count: 3 },
@@ -491,15 +496,18 @@ export const TREE_BELTS: { from: P; to: P; tall?: boolean }[] = [
 /** Building entrances: point on the wall (px), direction it faces (deg: 0 east, 90 south), door width (m) */
 export const ENTRANCES: { name: string; at: P; faceDeg: number; width: number; color: string }[] = [
   { name: 'LAB BLOCK', at: [404, 180], faceDeg: 93, width: 6, color: '#ff7f50' },
-  { name: 'DEPARTMENT OF ECE', at: [225, 366], faceDeg: 0, width: 4, color: '#20bf6b' },
-  { name: 'ACADEMIC BLOCK', at: [235, 546], faceDeg: 0, width: 5, color: '#fa8231' },
-  { name: 'ACADEMIC BLOCK', at: [88, 456], faceDeg: 180, width: 4, color: '#fa8231' },
-  { name: 'BMSSA LIBRARY', at: [303, 676], faceDeg: 127, width: 4, color: '#0fb9b1' },
-  { name: 'BMSSA LIBRARY', at: [331, 637], faceDeg: -52, width: 5, color: '#0fb9b1' },
-  { name: 'SCHOOL OF ARCHITECTURE', at: [455, 666], faceDeg: -90, width: 4, color: '#eb3b5a' },
+  { name: 'DEPARTMENT OF ECE', at: [210, 366], faceDeg: 0, width: 4, color: '#20bf6b' },
+  { name: 'ACADEMIC BLOCK', at: [220, 546], faceDeg: 0, width: 5, color: '#fa8231' },
+  { name: 'ACADEMIC BLOCK', at: [73, 456], faceDeg: 180, width: 4, color: '#fa8231' },
+  { name: 'BMSSA', at: [323, 684], faceDeg: 127, width: 4, color: '#0fb9b1' },
+  { name: 'BMSSA', at: [350, 645], faceDeg: -52.5, width: 5, color: '#0fb9b1' },
+  { name: 'INDIAN BANK', at: [455, 680], faceDeg: -90, width: 3, color: '#0a3d8f' },
   { name: 'BOYS HOSTEL', at: [-28, 160], faceDeg: 0, width: 4, color: '#e67e22' },
   { name: 'BOYS HOSTEL', at: [-50, 320], faceDeg: 0, width: 4, color: '#e67e22' },
 ]
 
 /** Open-air amphitheatre in the Academic Block courtyard: centre (px), seats face west towards the stage */
-export const AMPHITHEATRE = { at: [146, 456] as P }
+export const AMPHITHEATRE = { at: [131, 456] as P }
+
+/** Indian Bank branch: big fascia board and an ATM kiosk (px of the north wall, kiosk spot) */
+export const BANK = { wall: [455, 680] as P, atm: [486, 686] as P }

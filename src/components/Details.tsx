@@ -29,6 +29,7 @@ import {
   BENCHES,
   BIKE_ROWS,
   AMPHITHEATRE,
+  BANK,
   BSN_ENTRANCE,
   BUS,
   ENTRANCES,
@@ -74,6 +75,7 @@ export function Details() {
       <Buntings />
       <BsnEntrance />
       <Amphitheatre />
+      <IndianBank />
       {ENTRANCES.map((e, i) => (
         <Entrance key={i} e={e} />
       ))}
@@ -1097,6 +1099,49 @@ function Amphitheatre() {
         <CuboidCollider args={[2.1, 0.35, 4]} position={[-1.6, 0.35, 0]} />
         <CuboidCollider args={[0.15, 2.4, 4.5]} position={[-3.6, 2.4, 0]} />
       </RigidBody>
+    </group>
+  )
+}
+
+// ── small Indian Bank branch: blue fascia with yellow lettering, plus an ATM kiosk ──
+
+function IndianBank() {
+  const [wx, wz] = toWorld(BANK.wall)
+  const [ax, az] = toWorld(BANK.atm)
+  return (
+    <group>
+      {/* fascia board along the top of the north wall (faces north = -z) */}
+      <group position={[wx, 0, wz]} rotation={[0, Math.PI, 0]}>
+        <mesh position={[0, 4.75, 0.12]}>
+          <boxGeometry args={[16, 1.3, 0.2]} />
+          <meshStandardMaterial color="#0a3d8f" />
+        </mesh>
+        <mesh position={[0, 4.75, 0.23]}>
+          <planeGeometry args={[12, 1.05]} />
+          <meshBasicMaterial map={textTexture([{ text: 'INDIAN BANK', color: '#ffd200' }], { bg: '#0a3d8f', w: 1024, h: 96, font: '900 76px system-ui, sans-serif' })} />
+        </mesh>
+      </group>
+      {/* ATM kiosk */}
+      <group position={[ax, 0, az]} rotation={[0, Math.PI, 0]}>
+        <RigidBody type="fixed" colliders="cuboid">
+          <mesh position={[0, 1.4, 0]} castShadow>
+            <boxGeometry args={[2.4, 2.8, 2.2]} />
+            <meshStandardMaterial color="#f4f4f0" />
+          </mesh>
+        </RigidBody>
+        <mesh position={[0, 3.0, 0]}>
+          <boxGeometry args={[2.6, 0.4, 2.4]} />
+          <meshStandardMaterial color="#ffd200" />
+        </mesh>
+        <mesh position={[0, 3.0, 1.21]}>
+          <planeGeometry args={[2.3, 0.34]} />
+          <meshBasicMaterial map={textTexture([{ text: 'ATM', color: '#0a3d8f' }], { bg: '#ffd200', w: 256, h: 64 })} />
+        </mesh>
+        <mesh position={[0, 1.3, 1.11]}>
+          <planeGeometry args={[1.4, 2.2]} />
+          <meshStandardMaterial map={tiled(curtainGlassTexture(), 2, 3)} metalness={0.4} roughness={0.12} />
+        </mesh>
+      </group>
     </group>
   )
 }

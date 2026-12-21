@@ -79,7 +79,8 @@ function inArc(x: number, z: number, p: ArcPart, margin: number) {
 }
 
 /** Is this world point free for a tree? */
-export function isFreeForTree(x: number, z: number, roadMargin = 3.6) {
+/** buildingMargin: how far trees keep away from walls (m) */
+export function isFreeForTree(x: number, z: number, roadMargin = 3.6, buildingMargin = 9) {
   // stay inside the campus wall (with a margin)
   const pxX = x / SCALE + ORIGIN[0]
   const pxY = z / SCALE + ORIGIN[1]
@@ -88,7 +89,7 @@ export function isFreeForTree(x: number, z: number, roadMargin = 3.6) {
     for (const s of roadSegments(road.points)) if (distToSegment(x, z, s.a, s.b) < road.width / 2 + roadMargin) return false
   }
   for (const b of BUILDINGS)
-    for (const p of b.parts) if (p.kind === 'box' ? inBox(x, z, p, 2.5) : inArc(x, z, p, 2.5)) return false
+    for (const p of b.parts) if (p.kind === 'box' ? inBox(x, z, p, buildingMargin) : inArc(x, z, p, buildingMargin)) return false
   for (const f of FIELDS) if (inField(x, z, f, 2)) return false
   return true
 }
