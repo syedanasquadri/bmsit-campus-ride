@@ -3,14 +3,15 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { Euler, Group, Quaternion, Vector3 } from 'three'
 import { START } from '../campus'
-import { getGame, input, player, readInput, TOP_VIEW } from '../store'
+import { getGame, input, IS_TOUCH, player, readInput, TOP_VIEW } from '../store'
 
-const MAX_SPEED = 22 // m/s (~80 km/h, arcade fast)
-const BOOST_SPEED = 30 // with Shift / the ⚡ button
+// Phones get a calmer ride: touch steering is less precise than a keyboard.
+const MAX_SPEED = IS_TOUCH ? 12 : 22 // m/s (~43 / ~80 km/h)
+const BOOST_SPEED = IS_TOUCH ? 18 : 30 // with Shift / the ⚡ button
 const MAX_REVERSE = 4
-const ACCEL = 14
+const ACCEL = IS_TOUCH ? 8 : 14
 const BRAKE = 26
-const TURN_RATE = 2.2 // rad/s at cruising speed
+const TURN_RATE = IS_TOUCH ? 1.9 : 2.2 // rad/s at cruising speed
 const WHEEL_R = 0.45
 
 const tmpQuat = new Quaternion()

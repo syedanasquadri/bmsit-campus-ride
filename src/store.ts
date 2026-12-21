@@ -82,3 +82,11 @@ export function useGame() {
 
 /** Debug: open the page with ?top to see the whole map from above. */
 export const TOP_VIEW = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('top')
+
+/** Phone / tablet (touch) player */
+export const IS_TOUCH = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+
+/** True when a phone is held upright and the game is drawn turned 90° (see index.css: html.rotated). */
+export function isRotated() {
+  return document.documentElement.classList.contains('rotated')
+}

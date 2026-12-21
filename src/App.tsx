@@ -10,7 +10,7 @@ import { People } from './components/People'
 import { Traffic } from './components/Cars'
 import { Landmarks } from './components/Landmarks'
 import { Hud } from './components/Hud'
-import { input, nextCamera, player, TOP_VIEW } from './store'
+import { input, IS_TOUCH, nextCamera, player, TOP_VIEW } from './store'
 
 const KEYMAP: Record<string, keyof typeof input.keys> = {
   KeyW: 'up',
@@ -50,13 +50,40 @@ function useKeyboard() {
   }, [])
 }
 
+/**
+ * Phones always play landscape. Held upright, the whole game is drawn turned 90°
+ * (html.rotated), so people turn the phone sideways to play, even with rotation lock on.
+ * Short landscape screens get a compact HUD (html.compact).
+ */
+function usePhoneLayout() {
+  useEffect(() => {
+    const apply = () => {
+      const w = window.innerWidth
+      const h = window.innerHeight
+      const rotated = IS_TOUCH && h > w
+      const compact = IS_TOUCH && Math.min(w, h) <= 520
+      document.documentElement.classList.toggle('rotated', rotated)
+      document.documentElement.classList.toggle('compact', compact)
+    }
+    apply()
+    window.addEventListener('resize', apply)
+    window.addEventListener('orientationchange', apply)
+    return () => {
+      window.removeEventListener('resize', apply)
+      window.removeEventListener('orientationchange', apply)
+    }
+  }, [])
+}
+
 export default function App() {
   useKeyboard()
+  usePhoneLayout()
   return (
     <>
       <Canvas
         shadows
         dpr={[1, 1.5]}
+        resize={{ offsetSize: true }}
         orthographic={TOP_VIEW}
         camera={TOP_VIEW ? { zoom: 2.0, position: [-35, 300, -19], rotation: [-Math.PI / 2, 0, 0], near: 1, far: 1000 } : { fov: 60, near: 0.1, far: 500 }}
       >

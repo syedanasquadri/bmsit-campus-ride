@@ -682,140 +682,173 @@ kbd {
   }
 }
 
-/* ── rotate hint ── */
-
-.overlay.rotate {
-  background: rgba(20, 16, 60, 0.6);
-  backdrop-filter: blur(4px);
-  z-index: 40;
-}
-
-.rotate-phone {
-  font-size: 56px;
-  display: inline-block;
-  animation: turn 1.8s ease-in-out infinite;
-}
-
-@keyframes turn {
-  0%,
-  20% {
-    transform: rotate(0deg);
-  }
-  60%,
-  100% {
-    transform: rotate(-90deg);
-  }
-}
 
 /* ── phones in landscape: short screen, keep the HUD compact ── */
 
-@media (max-height: 500px) and (orientation: landscape) {
-  .hud-left {
+/* ── phones in landscape (or turned): short screen, compact HUD ── */
+
+html.compact .hud-left {
     top: 8px;
     left: 8px;
     width: 180px;
   }
-  .progress-card {
+
+html.compact .progress-card {
     padding: 6px 10px 4px;
     border-radius: 14px;
   }
-  .progress-top {
+
+html.compact .progress-top {
     font-size: 12px;
   }
-  .progress-top b {
+
+html.compact .progress-top b {
     font-size: 16px;
   }
-  .progress-more {
+
+html.compact .progress-more {
     font-size: 10px;
   }
-  .spot-list {
+
+html.compact .spot-list {
     max-height: 60vh;
   }
-  .hud-right {
+
+html.compact .hud-right {
     top: 8px;
     right: 8px;
     flex-direction: row;
     align-items: flex-start;
   }
-  .minimap {
+
+html.compact .minimap {
     width: 104px;
     height: 104px;
     border-width: 3px;
     order: 3;
   }
-  .minimap-hint {
+
+html.compact .minimap-hint {
     display: none;
   }
-  .speedo {
+
+html.compact .speedo {
     width: 56px;
     height: 56px;
     order: 1;
   }
-  .speedo-text span {
+
+html.compact .speedo-text span {
     font-size: 16px;
   }
-  .cam-btn {
+
+html.compact .cam-btn {
     order: 2;
     padding: 4px;
   }
-  .cam-label {
+
+html.compact .cam-label {
     display: none;
   }
-  .info-card {
+
+html.compact .info-card {
     top: auto;
     bottom: 14px;
     width: min(360px, calc(100% - 340px));
     padding: 8px 12px 8px 8px;
     border-radius: 16px;
   }
-  .info-emoji {
+
+html.compact .info-emoji {
     width: 40px;
     height: 40px;
     font-size: 22px;
     border-radius: 12px;
   }
-  .info-card h2 {
+
+html.compact .info-card h2 {
     font-size: 15px;
   }
-  .info-card p {
+
+html.compact .info-card p {
     font-size: 12px;
   }
-  .toast {
+
+html.compact .toast {
     top: 10px;
     bottom: auto;
     font-size: 13px;
   }
-  .joystick {
+
+html.compact .joystick {
     right: 22px;
     bottom: 18px;
   }
-  .boost {
+
+html.compact .boost {
     left: 22px;
     bottom: 26px;
     width: 70px;
     height: 70px;
   }
-  .start-card {
+
+html.compact .start-card {
     padding: 16px 20px 14px;
     width: min(560px, 100%);
   }
-  .start-card h1 {
+
+html.compact .start-card h1 {
     font-size: 26px;
   }
-  .start-card p {
+
+html.compact .start-card p {
     font-size: 14px;
     margin-bottom: 10px;
   }
-  .chips {
+
+html.compact .chips {
     margin-bottom: 12px;
   }
-  .chip {
+
+html.compact .chip {
     width: 30px;
     height: 30px;
     font-size: 15px;
   }
-  .primary.big {
+
+html.compact .primary.big {
     font-size: 18px;
     padding: 11px 32px;
   }
+
+/* ── phone held upright: draw the whole game turned 90°, so it plays landscape ── */
+
+html.rotated #root {
+  position: fixed;
+  top: 0;
+  left: 100vw;
+  width: 100vh;
+  height: 100vw;
+  transform-origin: top left;
+  transform: rotate(90deg);
+  overflow: hidden;
+}
+
+html.rotated body {
+  overflow: hidden;
+}
+
+/* phone controls always sit in the bottom corners of the game */
+html.compact .joystick,
+html.rotated .joystick {
+  left: auto;
+  right: 22px;
+  bottom: 18px;
+}
+
+html.compact .boost,
+html.rotated .boost {
+  right: auto;
+  left: 22px;
+  bottom: 26px;
 }

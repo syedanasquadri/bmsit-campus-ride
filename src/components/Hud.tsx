@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { LANDMARKS } from '../campus'
-import { CAMERAS, input, nextCamera, player, setGame, useGame } from '../store'
+import { CAMERAS, input, IS_TOUCH, nextCamera, player, setGame, useGame } from '../store'
 import { Joystick } from './Joystick'
 import { Minimap } from './Minimap'
 
-const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+const isTouch = IS_TOUCH
 
 export function Hud() {
   const game = useGame()
@@ -111,7 +111,6 @@ export function Hud() {
         </div>
       )}
 
-      <RotateHint />
       {isTouch ? (
         <>
           <Joystick />
@@ -150,34 +149,6 @@ function startRiding() {
     })
 }
 
-/** Asks phone players in portrait to turn sideways; they can choose to stay in portrait. */
-function RotateHint() {
-  const [portrait, setPortrait] = useState(() => window.innerHeight > window.innerWidth)
-  const [dismissed, setDismissed] = useState(false)
-  useEffect(() => {
-    const on = () => setPortrait(window.innerHeight > window.innerWidth)
-    window.addEventListener('resize', on)
-    window.addEventListener('orientationchange', on)
-    return () => {
-      window.removeEventListener('resize', on)
-      window.removeEventListener('orientationchange', on)
-    }
-  }, [])
-  if (!isTouch || !portrait || dismissed) return null
-  return (
-    <div className="overlay rotate">
-      <div className="start-card">
-        <div className="rotate-phone">📱</div>
-        <h1>Turn your phone sideways</h1>
-        <p>The ride feels best in landscape: more road, bigger view.</p>
-        <button className="ghost" onClick={() => setDismissed(true)}>
-          Play in portrait anyway
-        </button>
-      </div>
-    </div>
-  )
-}
-
 function StartScreen() {
   return (
     <div className="overlay start">
@@ -199,7 +170,7 @@ function StartScreen() {
         </button>
         <p className="hint">
           {isTouch ? (
-            'Joystick: push up to pedal, sideways to steer. Hold ⚡ to boost. 🎥 changes the camera. Tap the map to zoom.'
+            'Play with your phone sideways. Joystick (right): push up to pedal, sideways to steer. Hold ⚡ (left) to boost. 🎥 changes the camera.'
           ) : (
             <>
               <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · click the map to zoom

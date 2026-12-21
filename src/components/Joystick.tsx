@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { input } from '../store'
+import { input, isRotated } from '../store'
 
 const SIZE = 120
 const KNOB = 52
@@ -12,8 +12,11 @@ export function Joystick() {
 
   const update = (clientX: number, clientY: number) => {
     const r = base.current!.getBoundingClientRect()
-    let dx = clientX - (r.left + r.width / 2)
-    let dy = clientY - (r.top + r.height / 2)
+    const sx = clientX - (r.left + r.width / 2)
+    const sy = clientY - (r.top + r.height / 2)
+    // when the game is drawn turned 90° clockwise, the game's x runs down the screen and its y runs left
+    let dx = isRotated() ? sy : sx
+    let dy = isRotated() ? -sx : sy
     const max = SIZE / 2
     const len = Math.hypot(dx, dy)
     if (len > max) {
