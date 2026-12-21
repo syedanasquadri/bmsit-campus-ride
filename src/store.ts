@@ -1,0 +1,50 @@
+import { useSyncExternalStore } from 'react'
+
+/** Live input, written by keyboard + touch joystick, read every frame by the bike. */
+export const input = {
+  keys: { up: false, down: false, left: false, right: false },
+  joy: { x: 0, y: 0 },
+}
+
+export function readInput() {
+  const k = input.keys
+  let forward = (k.up ? 1 : 0) - (k.down ? 1 : 0)
+  let turn = (k.left ? 1 : 0) - (k.right ? 1 : 0)
+  if (input.joy.x !== 0 || input.joy.y !== 0) {
+    forward = -input.joy.y
+    turn = -input.joy.x
+  }
+  return { forward, turn }
+}
+
+/** Player position, updated every frame (not React state, for performance). */
+export const player = { x: 0, z: 0, speed: 0 }
+
+// Tiny store for UI state that React needs to re-render on.
+type GameState = {
+  started: boolean
+  activeId: string | null
+  visited: string[]
+}
+
+let state: GameState = { started: false, activeId: null, visited: [] }
+const listeners = new Set<() => void>()
+
+export function setGame(patch: Partial<GameState>) {
+  state = { ...state, ...patch }
+  listeners.forEach((l) => l())
+}
+
+export function getGame() {
+  return state
+}
+
+export function useGame() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    () => state,
+  )
+}
