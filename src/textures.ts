@@ -167,7 +167,7 @@ export function groundTexture(rx: number, ry: number) {
     256,
     256,
     (g) => {
-      g.fillStyle = '#6e8f4a'
+      g.fillStyle = '#7cb342'
       g.fillRect(0, 0, 256, 256)
       let seed = 11
       const r = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -175,7 +175,7 @@ export function groundTexture(rx: number, ry: number) {
         const x = r() * 256
         const y = r() * 256
         const rad = 8 + r() * 34
-        g.fillStyle = r() < 0.55 ? 'rgba(160,82,45,0.45)' : 'rgba(84,122,52,0.5)'
+        g.fillStyle = r() < 0.4 ? 'rgba(190,96,50,0.38)' : 'rgba(104,170,62,0.55)'
         for (const [ox, oy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) {
           g.beginPath()
           g.ellipse(x + ox, y + oy, rad, rad * (0.6 + r() * 0.5), r() * 3, 0, Math.PI * 2)
@@ -183,7 +183,7 @@ export function groundTexture(rx: number, ry: number) {
         }
       }
       for (let i = 0; i < 1400; i++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(120,70,30,0.35)' : 'rgba(150,170,80,0.35)'
+        g.fillStyle = r() < 0.5 ? 'rgba(140,80,30,0.3)' : 'rgba(180,220,90,0.4)'
         g.fillRect(r() * 256, r() * 256, 2, 2)
       }
     },

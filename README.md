@@ -28,7 +28,10 @@ src/
   components/
     Bike.tsx             ← bike + rider model, riding physics, chase camera
     Campus.tsx           ← ground, roads, gate, buildings, sports ground, trees
-    Details.tsx          ← main gate, kerbs, bus, two-wheelers, signs, Kuteera
+    Details.tsx          ← main gate, kerbs, bus, two-wheelers, signs, Kuteera, lamps, buntings
+    People.tsx           ← students walking, chatting, eating and playing
+    Cars.tsx             ← parked cars and main-road traffic
+    Minimap.tsx          ← round minimap drawn from campus.ts
     Landmarks.tsx        ← glowing rings + proximity detection
     Hud.tsx              ← start screen, info cards, speedometer
     Joystick.tsx         ← touch joystick for phones

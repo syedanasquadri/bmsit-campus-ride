@@ -67,6 +67,7 @@ export function Bike() {
     player.x = p.x
     player.z = p.z
     player.speed = st.speed
+    player.heading = st.heading
 
     // ── chase camera ──
     const camDist = 8 + Math.abs(st.speed) * 0.15

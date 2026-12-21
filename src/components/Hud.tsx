@@ -1,73 +1,208 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LANDMARKS } from '../campus'
 import { player, setGame, useGame } from '../store'
 import { Joystick } from './Joystick'
+import { Minimap } from './Minimap'
 
 const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 
 export function Hud() {
   const game = useGame()
   const active = LANDMARKS.find((l) => l.id === game.activeId)
-  const done = game.visited.length === LANDMARKS.length
+  const total = LANDMARKS.length
+  const done = game.visited.length
+  const [listOpen, setListOpen] = useState(false)
+  const [toast, setToast] = useState<(typeof LANDMARKS)[number] | null>(null)
+  const [celebrate, setCelebrate] = useState(false)
+  const prev = useRef(done)
 
-  if (!game.started) {
-    return (
-      <div className="overlay">
-        <div className="start-card">
-          <p className="eyebrow">BMS Institute of Technology &amp; Management</p>
-          <h1>Ride through BMSIT&amp;M 🚲</h1>
-          <p>
-            Enter from the main gate, ride past the blocks, find your department and end up at the canteen. Visit every
-            glowing ring to complete the tour.
-          </p>
-          <button className="primary" onClick={() => setGame({ started: true })}>
-            Start riding
-          </button>
-          <p className="hint">{isTouch ? 'Use the joystick: up to pedal, sideways to steer.' : 'W / ↑ pedal · S / ↓ brake · A D / ← → steer'}</p>
-        </div>
-      </div>
-    )
-  }
+  // a toast each time a new spot is unlocked, confetti when all are done
+  useEffect(() => {
+    if (done > prev.current) {
+      const latest = LANDMARKS.find((l) => l.id === game.visited[game.visited.length - 1])
+      if (latest) setToast(latest)
+      const id = setTimeout(() => setToast(null), 2600)
+      if (done === total) setTimeout(() => setCelebrate(true), 900)
+      prev.current = done
+      return () => clearTimeout(id)
+    }
+    prev.current = done
+  }, [done, total, game.visited])
+
+  if (!game.started) return <StartScreen />
 
   return (
     <>
-      <div className="hud-top">
-        <div className="pill">
-          📍 {game.visited.length}/{LANDMARKS.length} spots
-        </div>
+      <div className="hud-left">
+        <button className="progress-card" onClick={() => setListOpen((o) => !o)}>
+          <div className="progress-top">
+            <span>🏆 Spots found</span>
+            <b>
+              {done}/{total}
+            </b>
+          </div>
+          <div className="progress-bar">
+            <div style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+          <span className="progress-more">{listOpen ? 'hide list ▲' : 'show list ▼'}</span>
+        </button>
+        {listOpen && (
+          <ul className="spot-list">
+            {LANDMARKS.map((l) => {
+              const got = game.visited.includes(l.id)
+              return (
+                <li key={l.id} className={got ? 'got' : ''}>
+                  <span className="spot-emoji" style={{ background: got ? '#2ed573' : l.color }}>
+                    {got ? '✓' : l.emoji}
+                  </span>
+                  {l.name}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="hud-right">
+        <Minimap />
         <Speedo />
       </div>
 
+      {toast && (
+        <div className="toast" key={toast.id} style={{ ['--c' as string]: toast.color }}>
+          🎉 New spot unlocked: <b>{toast.name}</b>
+        </div>
+      )}
+
       {active && (
-        <div className="info-card" key={active.id}>
-          <h2>{active.name}</h2>
-          <p>{active.info}</p>
+        <div className="info-card" key={active.id} style={{ ['--c' as string]: active.color }}>
+          <div className="info-emoji">{active.emoji}</div>
+          <div>
+            <h2>{active.name}</h2>
+            <p>{active.info}</p>
+          </div>
         </div>
       )}
 
-      {done && !active && (
-        <div className="info-card done">
-          <h2>Campus complete 🎓</h2>
-          <p>You visited every spot. Which one would you go back to first?</p>
+      {celebrate && (
+        <div className="overlay celebrate">
+          <Confetti />
+          <div className="start-card">
+            <div className="big-emoji">🎓</div>
+            <h1>Campus complete!</h1>
+            <p>You found all {total} spots of BMSIT&amp;M. Which one would you visit first?</p>
+            <div className="btn-row">
+              <button
+                className="primary"
+                onClick={() => {
+                  setCelebrate(false)
+                  prev.current = 0
+                  setGame({ visited: [] })
+                }}
+              >
+                Ride again 🔁
+              </button>
+              <button className="ghost" onClick={() => setCelebrate(false)}>
+                Keep exploring
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      {isTouch ? <Joystick /> : <p className="keys-hint">W/↑ pedal · S/↓ brake · A D/← → steer</p>}
+      {isTouch ? (
+        <Joystick />
+      ) : (
+        <div className="keys-hint">
+          <kbd>W</kbd>
+          <kbd>↑</kbd> pedal <span className="sep" /> <kbd>S</kbd>
+          <kbd>↓</kbd> brake <span className="sep" /> <kbd>A</kbd>
+          <kbd>D</kbd> steer
+        </div>
+      )}
     </>
   )
 }
 
-/** Speed readout updated straight from the frame loop, without React re-renders. */
+function StartScreen() {
+  return (
+    <div className="overlay start">
+      <div className="start-card">
+        <p className="eyebrow">BMS Institute of Technology &amp; Management</p>
+        <h1>
+          Ride through <span className="grad">BMSIT&amp;M</span> 🚲
+        </h1>
+        <p>Roll in through the main gate, cruise the long road past hundreds of parked scooters, and find every spot on campus.</p>
+        <div className="chips">
+          {LANDMARKS.map((l) => (
+            <span key={l.id} className="chip" style={{ background: l.color }} title={l.name}>
+              {l.emoji}
+            </span>
+          ))}
+        </div>
+        <button className="primary big" onClick={() => setGame({ started: true })}>
+          Start riding
+        </button>
+        <p className="hint">
+          {isTouch ? (
+            'Joystick: push up to pedal, sideways to steer. Tap the map to zoom.'
+          ) : (
+            <>
+              <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · click the map to zoom
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Round speed gauge, updated from the frame loop without React re-renders. */
 function Speedo() {
-  const el = useRef<HTMLDivElement>(null)
+  const num = useRef<HTMLSpanElement>(null)
+  const arc = useRef<SVGCircleElement>(null)
   useEffect(() => {
     let raf = 0
+    const C = 2 * Math.PI * 26
     const tick = () => {
-      if (el.current) el.current.textContent = `${Math.round(Math.abs(player.speed) * 3.6)} km/h`
+      const kmh = Math.round(Math.abs(player.speed) * 3.6)
+      if (num.current) num.current.textContent = String(kmh)
+      if (arc.current) arc.current.style.strokeDashoffset = String(C * (1 - Math.min(1, kmh / 50) * 0.75))
       raf = requestAnimationFrame(tick)
     }
     tick()
     return () => cancelAnimationFrame(raf)
   }, [])
-  return <div className="pill" ref={el} />
+  return (
+    <div className="speedo">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" className="speedo-track" />
+        <circle ref={arc} cx="32" cy="32" r="26" className="speedo-arc" />
+      </svg>
+      <div className="speedo-text">
+        <span ref={num}>0</span>
+        <small>km/h</small>
+      </div>
+    </div>
+  )
+}
+
+const CONFETTI_COLORS = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68', '#a29bfe', '#00cec9']
+
+function Confetti() {
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: 60 }).map((_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            animationDelay: `${(i % 12) * 0.15}s`,
+            animationDuration: `${2.4 + (i % 5) * 0.4}s`,
+          }}
+        />
+      ))}
+    </div>
+  )
 }

@@ -6,6 +6,8 @@ import { Physics } from '@react-three/rapier'
 import { Bike } from './components/Bike'
 import { Campus } from './components/Campus'
 import { Details } from './components/Details'
+import { People } from './components/People'
+import { Traffic } from './components/Cars'
 import { Landmarks } from './components/Landmarks'
 import { Hud } from './components/Hud'
 import { input, player, TOP_VIEW } from './store'
@@ -51,10 +53,10 @@ export default function App() {
         orthographic={TOP_VIEW}
         camera={TOP_VIEW ? { zoom: 2.4, position: [0, 300, 0], rotation: [-Math.PI / 2, 0, 0], near: 1, far: 1000 } : { fov: 60, near: 0.1, far: 500 }}
       >
-        <color attach="background" args={['#bfe3ff']} />
-        {!TOP_VIEW && <fog attach="fog" args={['#bfe3ff', 90, 260]} />}
-        {!TOP_VIEW && <Sky sunPosition={[60, 40, 30]} turbidity={4} rayleigh={0.8} />}
-        <hemisphereLight args={['#ffffff', '#6b8e4e', 0.7]} />
+        <color attach="background" args={['#8fd3ff']} />
+        {!TOP_VIEW && <fog attach="fog" args={['#bfe6ff', 110, 300]} />}
+        {!TOP_VIEW && <Sky sunPosition={[60, 40, 30]} turbidity={2} rayleigh={1.6} mieCoefficient={0.004} mieDirectionalG={0.8} />}
+        <hemisphereLight args={['#dff3ff', '#7fbf4f', 0.9]} />
         <SunLight />
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>
@@ -63,6 +65,8 @@ export default function App() {
             <Bike />
           </Physics>
           {!TOP_VIEW && <Landmarks />}
+          <People />
+          <Traffic />
         </Suspense>
       </Canvas>
       {!TOP_VIEW && <Hud />}
@@ -85,7 +89,8 @@ function SunLight() {
     <directionalLight
       ref={light}
       position={[40, 70, 25]}
-      intensity={1.6}
+      intensity={1.9}
+      color="#fff2d9"
       castShadow
       shadow-mapSize={[2048, 2048]}
       shadow-camera-left={-r}

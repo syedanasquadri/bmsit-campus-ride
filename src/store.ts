@@ -18,7 +18,7 @@ export function readInput() {
 }
 
 /** Player position, updated every frame (not React state, for performance). */
-export const player = { x: 0, z: 0, speed: 0 }
+export const player = { x: 0, z: 0, speed: 0, heading: 0 }
 
 // Tiny store for UI state that React needs to re-render on.
 type GameState = {

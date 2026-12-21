@@ -5,7 +5,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Html } from '@react-three/drei'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
-import { BoxGeometry, BufferGeometry, Color, InstancedMesh, Object3D, PlaneGeometry } from 'three'
+import { BoxGeometry, BufferGeometry, BufferAttribute, Color, DoubleSide, InstancedMesh, Object3D, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
   BENCHES,
@@ -50,6 +50,7 @@ export function Details() {
       ))}
       <Kuteera />
       <StreetLamps />
+      <Buntings />
     </>
   )
 }
@@ -651,5 +652,71 @@ function StreetLamps() {
         <meshStandardMaterial color="#e8ecef" emissive="#fff6d6" emissiveIntensity={0.4} />
       </instancedMesh>
     </>
+  )
+}
+
+// ── fest buntings: strings of colourful flags across the roads ──
+
+const FLAG_COLORS = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68', '#a29bfe', '#00cec9', '#fd79a8']
+const flagGeo = (() => {
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array([-0.22, 0, 0, 0.22, 0, 0, 0, -0.5, 0]), 3))
+  g.computeVertexNormals()
+  return g
+})()
+
+function Buntings() {
+  const flags = useMemo(() => {
+    const out: { x: number; y: number; z: number; rot: number; color: string }[] = []
+    let k = 0
+    for (const ri of [1, 6]) {
+      const road = ROADS[ri]
+      for (const s of roadSegments(road.points)) {
+        const dirX = Math.sin(s.rotY)
+        const dirZ = Math.cos(s.rotY)
+        for (let along = -s.len / 2 + 6; along < s.len / 2 - 3; along += 14) {
+          const cx = s.x + dirX * along
+          const cz = s.z + dirZ * along
+          if (insideOtherRoad(cx, cz, ri)) continue
+          // string runs across the road, sagging in the middle
+          const half = road.width / 2 + 0.8
+          const count = Math.round(half * 2 / 0.7)
+          for (let i = 0; i <= count; i++) {
+            const u = i / count
+            const off = -half + u * half * 2
+            const sag = Math.sin(u * Math.PI) * 1.1
+            out.push({
+              x: cx + dirZ * off,
+              z: cz - dirX * off,
+              y: 6.2 - sag,
+              rot: s.rotY,
+              color: FLAG_COLORS[k++ % FLAG_COLORS.length],
+            })
+          }
+        }
+      }
+    }
+    return out
+  }, [])
+
+  const ref = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const o = new Object3D()
+    const c = new Color()
+    flags.forEach((f, i) => {
+      o.position.set(f.x, f.y, f.z)
+      o.rotation.set(0, f.rot, 0)
+      o.updateMatrix()
+      ref.current!.setMatrixAt(i, o.matrix)
+      ref.current!.setColorAt(i, c.set(f.color))
+    })
+    ref.current!.instanceMatrix.needsUpdate = true
+    if (ref.current!.instanceColor) ref.current!.instanceColor.needsUpdate = true
+  }, [flags])
+
+  return (
+    <instancedMesh ref={ref} args={[flagGeo, undefined, flags.length]}>
+      <meshBasicMaterial side={DoubleSide} />
+    </instancedMesh>
   )
 }

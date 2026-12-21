@@ -95,5 +95,6 @@ export function isFreeForTree(x: number, z: number, roadMargin = 3.6) {
 
 /** Distance from a world point to the nearest campus road edge (negative = on the road). */
 export function insideOtherRoad(x: number, z: number, skip: number) {
-  return ROADS.some((r, i) => i !== skip && roadSegments(r.points).some((s) => distToSegment(x, z, s.a, s.b) < r.width / 2 + 0.3))
+  const near = (r: (typeof ROADS)[number]) => roadSegments(r.points).some((s) => distToSegment(x, z, s.a, s.b) < r.width / 2 + 0.3)
+  return near(MAIN_ROAD) || ROADS.some((r, i) => i !== skip && near(r))
 }

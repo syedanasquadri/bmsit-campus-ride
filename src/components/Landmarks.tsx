@@ -45,7 +45,7 @@ export function Landmarks() {
     <>
       {spots.map((l, i) => {
         const visited = visitedIds.includes(l.id)
-        const color = visited ? '#2ec4b6' : '#ffb703'
+        const color = visited ? '#2ed573' : l.color
         return (
           <group key={l.id} position={[l.w[0], 0, l.w[1]]}>
             <mesh ref={(m) => void (rings.current[i] = m)} rotation={[-Math.PI / 2, 0, 0]}>

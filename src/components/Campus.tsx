@@ -20,6 +20,7 @@ import {
   type Road,
 } from '../campus'
 import { arcSegments, boxWorld, isFreeForTree, roadSegments } from '../geo'
+import { ParkedCars } from './Cars'
 import { groundTexture } from '../textures'
 import { TOP_VIEW } from '../store'
 
@@ -139,102 +140,136 @@ function FieldMesh({ f }: { f: Field }) {
           <meshStandardMaterial color="#d9b48a" />
         </mesh>
       )}
-      {f.lines === 'court' && (
-        <>
-          {[
-            [0, d / 2 - 0.5, w - 1, 0.15],
-            [0, -d / 2 + 0.5, w - 1, 0.15],
-            [w / 2 - 0.5, 0, 0.15, d - 1],
-            [-w / 2 + 0.5, 0, 0.15, d - 1],
-            [0, 0, w - 1, 0.15],
-          ].map(([lx, lz, lw, ld], i) => (
-            <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[lx, 0.01, lz]}>
-              <planeGeometry args={[lw, ld]} />
-              <meshStandardMaterial color="#ffffff" />
-            </mesh>
-          ))}
-          {/* net */}
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[(s * (w - 1)) / 2, 1.2, 0]} castShadow>
-              <cylinderGeometry args={[0.06, 0.06, 2.4]} />
-              <meshStandardMaterial color="#ddd" />
-            </mesh>
-          ))}
-          <mesh position={[0, 2.1, 0]}>
-            <boxGeometry args={[w - 1, 0.7, 0.03]} />
-            <meshStandardMaterial color="#eee" transparent opacity={0.5} />
-          </mesh>
-        </>
-      )}
+      {f.lines === 'basketball' && <BasketballCourt w={w} d={d} />}
+      {f.lines === 'mudvolley' && <MudVolleyball w={w} d={d} />}
     </group>
   )
 }
 
-const CAR_COLORS = ['#e9ecef', '#adb5bd', '#212529', '#c1121f', '#1d3557', '#f1faee', '#6c757d', '#9d0208']
-
-function ParkedCars() {
-  const cars = useMemo(() => {
-    const lot = FIELDS.find((f) => f.id === 'parking')!
-    const [cx, cz] = toWorld(lot.at)
-    const a = toMetres(lot.size[0]) / 2
-    const b = toMetres(lot.size[1]) / 2
-    const rot = -(lot.rot ?? 0) * DEG
-    const out: { x: number; z: number; rot: number; color: string }[] = []
-    let k = 0
-    // rows of cars across the lot, leaving driving aisles
-    for (let row = -2; row <= 2; row++) {
-      const lz = row * 7.5
-      for (let lx = -a; lx <= a; lx += 2.8) {
-        const inside = (lx * lx) / ((a - 3) * (a - 3)) + (lz * lz) / ((b - 3) * (b - 3)) < 1
-        k++
-        if (!inside || k % 4 === 0) continue
-        out.push({
-          x: cx + lx * Math.cos(rot) + lz * Math.sin(rot),
-          z: cz - lx * Math.sin(rot) + lz * Math.cos(rot),
-          rot,
-          color: CAR_COLORS[k % CAR_COLORS.length],
-        })
-      }
-    }
-    return out
-  }, [])
-
-  const bodies = useRef<InstancedMesh>(null)
-  const cabins = useRef<InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const o = new Object3D()
-    const col = new Color()
-    cars.forEach((c, i) => {
-      o.rotation.set(0, c.rot, 0)
-      o.position.set(c.x, 0.65, c.z)
-      o.updateMatrix()
-      bodies.current!.setMatrixAt(i, o.matrix)
-      bodies.current!.setColorAt(i, col.set(c.color))
-      o.position.set(c.x - Math.sin(c.rot) * 0.2, 1.3, c.z - Math.cos(c.rot) * 0.2)
-      o.updateMatrix()
-      cabins.current!.setMatrixAt(i, o.matrix)
-    })
-    bodies.current!.instanceMatrix.needsUpdate = true
-    if (bodies.current!.instanceColor) bodies.current!.instanceColor.needsUpdate = true
-    cabins.current!.instanceMatrix.needsUpdate = true
-  }, [cars])
-
+function Line({ x, z, w, d }: { x: number; z: number; w: number; d: number }) {
   return (
-    <>
-      <instancedMesh ref={bodies} args={[undefined, undefined, cars.length]} castShadow>
-        <boxGeometry args={[1.8, 0.9, 4.2]} />
-        <meshStandardMaterial />
-      </instancedMesh>
-      <instancedMesh ref={cabins} args={[undefined, undefined, cars.length]} castShadow>
-        <boxGeometry args={[1.6, 0.6, 2.2]} />
-        <meshStandardMaterial color="#223" />
-      </instancedMesh>
-      <RigidBody type="fixed" colliders={false}>
-        {cars.map((c, i) => (
-          <CuboidCollider key={i} args={[0.9, 0.8, 2.1]} position={[c.x, 0.8, c.z]} rotation={[0, c.rot, 0]} />
-        ))}
-      </RigidBody>
-    </>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.012, z]}>
+      <planeGeometry args={[w, d]} />
+      <meshStandardMaterial color="#ffffff" />
+    </mesh>
+  )
+}
+
+/** Paved court with markings and a hoop at each end. */
+function BasketballCourt({ w, d }: { w: number; d: number }) {
+  const cw = Math.min(w - 2, 15)
+  const cd = Math.min(d - 2, 28)
+  return (
+    <group>
+      {/* playing area + painted keys */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} receiveShadow>
+        <planeGeometry args={[cw, cd]} />
+        <meshStandardMaterial color="#2f8f9d" />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={`k${s}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.009, s * (cd / 2 - 2.9)]}>
+          <planeGeometry args={[4.9, 5.8]} />
+          <meshStandardMaterial color="#f07b3f" />
+        </mesh>
+      ))}
+      <Line x={0} z={cd / 2} w={cw} d={0.1} />
+      <Line x={0} z={-cd / 2} w={cw} d={0.1} />
+      <Line x={cw / 2} z={0} w={0.1} d={cd} />
+      <Line x={-cw / 2} z={0} w={0.1} d={cd} />
+      <Line x={0} z={0} w={cw} d={0.1} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.013, 0]}>
+        <ringGeometry args={[1.7, 1.8, 32]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={`a${s}`} rotation={[-Math.PI / 2, 0, s > 0 ? Math.PI : 0]} position={[0, 0.013, s * (cd / 2 - 1.6)]}>
+          <ringGeometry args={[6.6, 6.7, 40, 1, 0, Math.PI]} />
+          <meshStandardMaterial color="#ffffff" />
+        </mesh>
+      ))}
+      {/* hoops */}
+      {[-1, 1].map((s) => (
+        <group key={`h${s}`} position={[0, 0, s * (cd / 2)]} rotation={[0, s > 0 ? Math.PI : 0, 0]}>
+          <mesh position={[0, 1.75, -0.6]} castShadow>
+            <cylinderGeometry args={[0.09, 0.11, 3.5, 8]} />
+            <meshStandardMaterial color="#3a3f47" />
+          </mesh>
+          <mesh position={[0, 3.35, -0.1]} castShadow>
+            <boxGeometry args={[0.08, 0.08, 1.1]} />
+            <meshStandardMaterial color="#3a3f47" />
+          </mesh>
+          <mesh position={[0, 3.35, 0.45]} castShadow>
+            <boxGeometry args={[1.8, 1.05, 0.06]} />
+            <meshStandardMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0, 3.25, 0.49]}>
+            <boxGeometry args={[0.6, 0.45, 0.02]} />
+            <meshStandardMaterial color="#ff4d4d" />
+          </mesh>
+          <mesh position={[0, 3.05, 0.75]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.23, 0.025, 6, 20]} />
+            <meshStandardMaterial color="#ff6a00" />
+          </mesh>
+          <mesh position={[0, 2.85, 0.75]}>
+            <cylinderGeometry args={[0.22, 0.14, 0.4, 10, 1, true]} />
+            <meshBasicMaterial color="#ffffff" wireframe />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[2.2, 0.12, 3]} castShadow>
+        <sphereGeometry args={[0.12, 12, 10]} />
+        <meshStandardMaterial color="#e86a1c" />
+      </mesh>
+    </group>
+  )
+}
+
+/** Plain red-mud ground with two wooden poles and a rope net, the way students set it up. */
+function MudVolleyball({ w, d }: { w: number; d: number }) {
+  const span = Math.min(w - 4, 10)
+  return (
+    <group>
+      {/* worn patches where people play */}
+      {[
+        [-1.5, -4, 3.2],
+        [2, 4.5, 2.8],
+        [0.5, 0, 2.2],
+      ].map(([x, z, r], i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.008, z]} scale={[1, 1.4, 1]}>
+          <circleGeometry args={[r, 20]} />
+          <meshStandardMaterial color="#a9653b" />
+        </mesh>
+      ))}
+      {/* wooden poles, slightly crooked */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[(s * span) / 2, 1.25, 0]} rotation={[0, 0, s * 0.04]} castShadow>
+          <cylinderGeometry args={[0.07, 0.09, 2.5, 7]} />
+          <meshStandardMaterial color="#7a5230" />
+        </mesh>
+      ))}
+      {/* sagging rope net */}
+      <mesh position={[0, 1.95, 0]}>
+        <planeGeometry args={[span, 0.8, 22, 3]} />
+        <meshBasicMaterial color="#f2efe6" wireframe />
+      </mesh>
+      <mesh position={[0, 2.36, 0]}>
+        <boxGeometry args={[span, 0.05, 0.03]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+      <mesh position={[-3, 0.11, -5]} castShadow>
+        <sphereGeometry args={[0.11, 12, 10]} />
+        <meshStandardMaterial color="#ffd23f" />
+      </mesh>
+      {/* a pile of bags and slippers at the side */}
+      <mesh position={[w / 2 - 2, 0.15, d / 2 - 3]} castShadow>
+        <boxGeometry args={[0.6, 0.3, 0.4]} />
+        <meshStandardMaterial color="#3867d6" />
+      </mesh>
+      <mesh position={[w / 2 - 2.6, 0.13, d / 2 - 2.4]} castShadow>
+        <boxGeometry args={[0.5, 0.26, 0.35]} />
+        <meshStandardMaterial color="#eb3b5a" />
+      </mesh>
+    </group>
   )
 }
 
@@ -326,7 +361,7 @@ function glassGeometries({ x, z, rotY, w, h, d }: Block, arc: boolean) {
   return out
 }
 
-const GLASS = new MeshStandardMaterial({ color: '#3d7fa3', metalness: 0.35, roughness: 0.15 })
+const GLASS = new MeshStandardMaterial({ color: '#2fa4d8', metalness: 0.3, roughness: 0.12 })
 
 function buildingBlocks(b: Building): Block[] {
   return b.parts.flatMap((p) => {
@@ -339,7 +374,20 @@ function buildingBlocks(b: Building): Block[] {
 }
 
 /** Merged mesh (1 draw call) + one collider per block. */
-function Blocks({ blocks, color, roof, arc = false }: { blocks: Block[]; color: string; roof: string; arc?: boolean }) {
+function Blocks({ blocks, color, roof, arc = false, accent }: { blocks: Block[]; color: string; roof: string; arc?: boolean; accent?: string }) {
+  const parapet = useMemo(() => {
+    if (!accent) return null
+    const parts = blocks.map(({ x, z, rotY, w, h, d }) => {
+      const g = new BoxGeometry(w + 0.9, 1.1, d + 0.9)
+      g.translate(0, h + 0.2, 0)
+      g.rotateY(rotY)
+      g.translate(x, 0, z)
+      return g
+    })
+    const m = mergeGeometries(parts) as BufferGeometry
+    parts.forEach((g) => g.dispose())
+    return m
+  }, [blocks, accent])
   const { geo, glass } = useMemo(() => {
     const parts = [...blocks.map(blockGeometry), ...blocks.flatMap(slabGeometries)]
     const merged = mergeGeometries(parts) as BufferGeometry
@@ -354,6 +402,11 @@ function Blocks({ blocks, color, roof, arc = false }: { blocks: Block[]; color: 
     <>
       <mesh geometry={geo} material={facadeMaterial(color, roof)} castShadow receiveShadow />
       {glass && <mesh geometry={glass} material={GLASS} castShadow />}
+      {parapet && (
+        <mesh geometry={parapet} castShadow>
+          <meshStandardMaterial color={accent} />
+        </mesh>
+      )}
       <RigidBody type="fixed" colliders={false}>
         {blocks.map((k, i) => (
           <CuboidCollider key={i} args={[k.w / 2, k.h / 2, k.d / 2]} position={[k.x, k.h / 2, k.z]} rotation={[0, k.rotY, 0]} />
@@ -369,7 +422,7 @@ function BuildingMesh({ b }: { b: Building }) {
   const top = Math.max(...b.parts.map((p) => p.height))
   return (
     <group>
-      <Blocks blocks={blocks} color={b.color} roof={b.roof} arc={b.parts.some((p) => p.kind === 'arc')} />
+      <Blocks blocks={blocks} color={b.color} roof={b.roof} accent={b.accent} arc={b.parts.some((p) => p.kind === 'arc')} />
       {b.skylight && <Skylight at={b.skylight} y={top} />}
       {!TOP_VIEW && (
         <Html position={[lx, top + 4, lz]} center distanceFactor={60} pointerEvents="none" zIndexRange={[10, 0]}>
@@ -478,7 +531,10 @@ function rng(seed: number) {
 
 type Tree = { x: number; z: number; s: number; kind: 'broad' | 'tall' | 'palm'; tint: number }
 
-const CROWN_GREENS = ['#3d7a32', '#4b8b3b', '#2f6b2c', '#5a9a3f', '#36702f']
+const CROWN_GREENS = ['#4caf50', '#5cbf3a', '#3e9b3a', '#7ac943', '#45a33f']
+/** Gulmohar red, tabebuia pink, laburnum yellow, jacaranda purple */
+const BLOSSOMS = ['#ff5e3a', '#ff7eb6', '#ffd23f', '#a06cd5', '#ff8c42']
+const FLOWERS = ['#ff4d6d', '#ffd166', '#ff9f1c', '#c77dff', '#f72585', '#ffffff', '#ff5d8f']
 
 function Trees() {
   const { trees, bushes } = useMemo(() => {
@@ -531,7 +587,7 @@ function Trees() {
       o.scale.set(t.s * sc * 1.25, t.s * sc * 0.85, t.s * sc * 1.25)
       o.updateMatrix()
       crowns.current!.setMatrixAt(i, o.matrix)
-      crowns.current!.setColorAt(i, c.set(CROWN_GREENS[t.tint]))
+      crowns.current!.setColorAt(i, c.set(i % 5 === 0 ? BLOSSOMS[(i / 5) % BLOSSOMS.length | 0] : CROWN_GREENS[t.tint]))
     })
     palms.forEach((t, i) => {
       o.position.set(t.x, 7.6 * t.s, t.z)
@@ -546,7 +602,7 @@ function Trees() {
       o.scale.set(b.s * 1.2, b.s * 0.7, b.s * 1.2)
       o.updateMatrix()
       shrubs.current!.setMatrixAt(i, o.matrix)
-      shrubs.current!.setColorAt(i, c.set(CROWN_GREENS[(b.tint + 2) % 5]))
+      shrubs.current!.setColorAt(i, c.set(i % 3 === 0 ? FLOWERS[i % FLOWERS.length] : CROWN_GREENS[(b.tint + 2) % 5]))
     })
     for (const m of [trunks, crowns, fronds, shrubs]) m.current!.instanceMatrix.needsUpdate = true
     for (const m of [crowns, shrubs]) if (m.current!.instanceColor) m.current!.instanceColor.needsUpdate = true
@@ -564,7 +620,7 @@ function Trees() {
       </instancedMesh>
       <instancedMesh ref={fronds} args={[undefined, undefined, palms.length]} castShadow>
         <octahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color="#4f8f2f" flatShading />
+        <meshStandardMaterial color="#5fb53a" flatShading />
       </instancedMesh>
       <instancedMesh ref={shrubs} args={[undefined, undefined, bushes.length]}>
         <icosahedronGeometry args={[1, 0]} />

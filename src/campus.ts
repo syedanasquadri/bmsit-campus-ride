@@ -53,6 +53,8 @@ export type Building = {
   parts: (BoxPart | ArcPart)[]
   /** where the floating name label sits, in px */
   label: P
+  /** colourful parapet band along the roof edge */
+  accent?: string
   /** pyramid skylight on the roof (B.S. Narayan Block) */
   skylight?: P
 }
@@ -60,6 +62,7 @@ export type Building = {
 export const BUILDINGS: Building[] = [
   {
     id: 'lab',
+    accent: '#ff7f50',
     name: 'Lab Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -68,6 +71,7 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'bsn',
+    accent: '#3867d6',
     name: 'B.S. Narayan Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -80,6 +84,7 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'ece',
+    accent: '#20bf6b',
     name: 'Department of ECE',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -88,6 +93,7 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'amphi',
+    accent: '#a55eea',
     name: 'Amphitheatre',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -96,6 +102,7 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'south',
+    accent: '#fa8231',
     name: 'Academic Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -104,6 +111,7 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'library',
+    accent: '#0fb9b1',
     name: 'BMSSA Library',
     color: '#f2f1ec',
     roof: '#c9c6bd',
@@ -112,19 +120,12 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'arch',
+    accent: '#eb3b5a',
     name: 'BMS School of Architecture',
     color: '#f2f1ec',
     roof: '#7fae79',
     parts: [{ kind: 'box', at: [455, 695], size: [90, 58], height: 8 }],
     label: [455, 695],
-  },
-  {
-    id: 'vaishnavi',
-    name: "Vaishnavi's Corner",
-    color: '#f4d35e',
-    roof: '#c1121f',
-    parts: [{ kind: 'box', at: [548, 464], size: [14, 9], height: 3.2 }],
-    label: [548, 464],
   },
 ]
 
@@ -146,14 +147,14 @@ export type Field = {
   size: P
   rot?: number
   color: string
-  lines?: 'court' | 'cricket'
+  lines?: 'basketball' | 'mudvolley' | 'cricket'
 }
 
 export const FIELDS: Field[] = [
-  { id: 'ground', shape: 'ellipse', at: [205, 172], size: [150, 262], rot: 8, color: '#c98f5e', lines: 'cricket' },
+  { id: 'ground', shape: 'ellipse', at: [205, 172], size: [150, 262], rot: 8, color: '#d9915a', lines: 'cricket' },
   { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
-  { id: 'volleyball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#4f6d6a', lines: 'court' },
-  { id: 'dirt', shape: 'rect', at: [697, 568], size: [70, 76], color: '#c4875a' },
+  { id: 'basketball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#8f8a84', lines: 'basketball' },
+  { id: 'volleyball', shape: 'rect', at: [697, 568], size: [70, 76], color: '#c4744a', lines: 'mudvolley' },
 ]
 
 // ── Roads & paths (polylines in px, width in metres) ────────
@@ -231,77 +232,101 @@ export const START: { pos: P; heading: number } = spawn
 
 // ── Landmarks: glowing rings you ride into ──────────────────
 
-export type Landmark = { id: string; name: string; info: string; marker: P }
+export type Landmark = { id: string; name: string; info: string; marker: P; emoji: string; color: string }
 
 export const LANDMARKS: Landmark[] = [
   {
     id: 'gate',
+    emoji: '🏛️',
+    color: '#ff6b6b',
     name: 'Main Gate',
     info: 'Welcome to BMS Institute of Technology & Management, right on Doddaballapura Main Road.',
     marker: [728, 297],
   },
   {
     id: 'parking',
+    emoji: '🚗',
+    color: '#feca57',
     name: 'Parking',
     info: 'Find a spot before the 9 AM rush, or good luck.',
     marker: [628, 300],
   },
   {
     id: 'lab',
+    emoji: '🔬',
+    color: '#48dbfb',
     name: 'Lab Block',
     info: 'The long curved block of labs. Motor Heads, the college motorsport team, works out of here too.',
     marker: [522, 262],
   },
   {
     id: 'bsn',
+    emoji: '🏢',
+    color: '#ff9ff3',
     name: 'B.S. Narayan Block',
     info: 'The big block with the pyramid skylight on top. Classrooms, offices and the NCC office.',
     marker: [452, 372],
   },
   {
     id: 'ground',
+    emoji: '🏏',
+    color: '#1dd1a1',
     name: 'BMSIT Sports Ground',
     info: 'Cricket in the evenings, football on weekends, and every fest crowd.',
     marker: [274, 262],
   },
   {
     id: 'ece',
+    emoji: '📡',
+    color: '#54a0ff',
     name: 'Department of ECE',
     info: 'Labs full of oscilloscopes, breadboards and the smell of solder.',
     marker: [243, 405],
   },
   {
     id: 'amphi',
+    emoji: '🎭',
+    color: '#5f27cd',
     name: 'Amphitheatre',
     info: 'Open-air stage for cultural fests, talks and performances.',
     marker: [262, 448],
   },
   {
-    id: 'vaishnavi',
-    name: "Vaishnavi's Corner",
-    info: 'Snacks and chai along the long path, right where everyone parks their bikes.',
-    marker: [548, 440],
-  },
-  {
     id: 'library',
+    emoji: '📚',
+    color: '#00d2d3',
     name: 'BMSSA Library',
     info: 'The curved library building. Quiet floors and last-minute exam prep.',
     marker: [396, 570],
   },
   {
-    id: 'volleyball',
-    name: 'Volleyball Court',
-    info: 'Quick matches between classes.',
+    id: 'basketball',
+    emoji: '🏀',
+    color: '#ff9f43',
+    name: 'Basketball Court',
+    info: 'Pick-up games between classes, and the loudest crowd during fests.',
     marker: [600, 560],
   },
   {
+    id: 'volleyball',
+    emoji: '🏐',
+    color: '#f368e0',
+    name: 'Volleyball Ground',
+    info: 'Just red mud, two poles and a net. Evening matches go on until it gets dark.',
+    marker: [742, 560],
+  },
+  {
     id: 'arch',
+    emoji: '📐',
+    color: '#10ac84',
     name: 'BMS School of Architecture',
     info: 'Our neighbours on the same BMS campus.',
     marker: [488, 640],
   },
   {
     id: 'canteen',
+    emoji: '🍛',
+    color: '#ee5253',
     name: 'Kuteera Canteen',
     info: 'Chai, snacks and the best conversations on campus. End of the ride!',
     marker: [782, 555],
@@ -324,8 +349,7 @@ export const CANTEEN = { at: [808, 572] as P, rot: 17 }
 export const BIKE_ROWS: { from: number; to: number; side: 1 | -1 }[] = [
   { from: 478, to: 584, side: -1 },
   { from: 618, to: 760, side: -1 },
-  { from: 478, to: 528, side: 1 },
-  { from: 570, to: 584, side: 1 },
+  { from: 478, to: 584, side: 1 },
   { from: 618, to: 760, side: 1 },
 ]
 
@@ -347,3 +371,31 @@ export const BENCHES: { at: P; faceTo: P }[] = [
 
 /** Roads (index into ROADS) that get double-arm street lamps along both edges */
 export const LAMP_ROADS = [1, 3, 4, 6, 9]
+
+// ── People ──────────────────────────────────────────────────
+
+/** Groups of students hanging out (px position, how many) */
+export const PEOPLE_GROUPS: { at: P; count: number }[] = [
+  { at: [722, 280], count: 3 }, // inside the main gate
+  { at: [652, 270], count: 3 }, // parking
+  { at: [540, 276], count: 5 }, // Lab Block
+  { at: [462, 352], count: 4 }, // B.S. Narayan
+  { at: [290, 236], count: 4 }, // sports ground edge
+  { at: [228, 426], count: 4 }, // ECE
+  { at: [272, 466], count: 6 }, // Amphitheatre
+  { at: [548, 470], count: 4 }, // by the two-wheeler parking
+  { at: [372, 594], count: 4 }, // library courtyard
+  { at: [612, 592], count: 3 }, // basketball spectators
+  { at: [500, 656], count: 3 }, // Architecture
+  { at: [760, 536], count: 3 }, // Kuteera path
+]
+
+/** Roads (index into ROADS) whose footpaths get walking students */
+export const WALK_ROADS = [1, 3, 4, 5, 6, 7, 9]
+
+/** Jogging loop just inside the sports ground (world metres) */
+export const RUN_LOOP = (() => {
+  const f = FIELDS.find((x) => x.id === 'ground')!
+  const [cx, cz] = toWorld(f.at)
+  return { cx, cz, a: toMetres(f.size[0]) / 2 - 4, b: toMetres(f.size[1]) / 2 - 4, rot: -((f.rot ?? 0) * Math.PI) / 180 }
+})()
