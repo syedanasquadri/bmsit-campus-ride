@@ -111,6 +111,7 @@ export function Hud() {
         </div>
       )}
 
+      <RotateHint />
       {isTouch ? (
         <>
           <Joystick />
@@ -136,6 +137,47 @@ export function Hud() {
   )
 }
 
+/** On phones: go fullscreen and lock to landscape where the browser allows it (Android Chrome). */
+function startRiding() {
+  setGame({ started: true })
+  if (!isTouch) return
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }
+  const full = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el)
+  Promise.resolve(full?.())
+    .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape'))
+    .catch(() => {
+      /* not supported (e.g. iPhone): the rotate hint takes over */
+    })
+}
+
+/** Asks phone players in portrait to turn sideways; they can choose to stay in portrait. */
+function RotateHint() {
+  const [portrait, setPortrait] = useState(() => window.innerHeight > window.innerWidth)
+  const [dismissed, setDismissed] = useState(false)
+  useEffect(() => {
+    const on = () => setPortrait(window.innerHeight > window.innerWidth)
+    window.addEventListener('resize', on)
+    window.addEventListener('orientationchange', on)
+    return () => {
+      window.removeEventListener('resize', on)
+      window.removeEventListener('orientationchange', on)
+    }
+  }, [])
+  if (!isTouch || !portrait || dismissed) return null
+  return (
+    <div className="overlay rotate">
+      <div className="start-card">
+        <div className="rotate-phone">📱</div>
+        <h1>Turn your phone sideways</h1>
+        <p>The ride feels best in landscape: more road, bigger view.</p>
+        <button className="ghost" onClick={() => setDismissed(true)}>
+          Play in portrait anyway
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function StartScreen() {
   return (
     <div className="overlay start">
@@ -152,7 +194,7 @@ function StartScreen() {
             </span>
           ))}
         </div>
-        <button className="primary big" onClick={() => setGame({ started: true })}>
+        <button className="primary big" onClick={startRiding}>
           Start riding
         </button>
         <p className="hint">
