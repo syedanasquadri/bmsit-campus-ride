@@ -61,12 +61,24 @@ export type Building = {
 
 export const BUILDINGS: Building[] = [
   {
+    id: 'hostel',
+    accent: '#e67e22',
+    name: 'Boys Hostel',
+    color: '#f2efe6',
+    roof: '#c9c6bd',
+    parts: [
+      { kind: 'box', at: [-78, 160], size: [100, 150], height: 18 },
+      { kind: 'box', at: [-90, 320], size: [80, 100], height: 15 },
+    ],
+    label: [-78, 160],
+  },
+  {
     id: 'lab',
     accent: '#ff7f50',
     name: 'Lab Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'arc', center: [395, 360], rInner: 172, rOuter: 232, from: -126, to: -48, height: 21 }],
+    parts: [{ kind: 'arc', center: [395, 360], rInner: 180, rOuter: 236, from: -126, to: -48, height: 21 }],
     label: [395, 150],
   },
   {
@@ -76,11 +88,11 @@ export const BUILDINGS: Building[] = [
     color: '#f2f1ec',
     roof: '#c9c6bd',
     parts: [
-      { kind: 'box', at: [370, 302], size: [135, 132], height: 25 },
-      { kind: 'box', at: [296, 322], size: [20, 42], height: 12 },
+      { kind: 'box', at: [372, 312], size: [128, 118], height: 25 },
+      { kind: 'box', at: [300, 330], size: [18, 40], height: 12 },
     ],
-    label: [370, 302],
-    skylight: [358, 330],
+    label: [372, 312],
+    skylight: [362, 330],
   },
   {
     id: 'ece',
@@ -184,8 +196,30 @@ export const ROADS: Road[] = [
   { points: [[420, 440], [395, 575]], width: 5, surface: 'paver' },
   // south past the volleyball court to Architecture
   { points: [[600, 436], [600, 612], [478, 642]], width: 6, surface: 'asphalt' },
-  // red paved walkway to Kuteera
+  // red paved walkway to Kuteera (kept last: see WALK_ROADS indexes)
   { points: [[775, 434], [782, 560]], width: 4, surface: 'paver' },
+  // red paved walkway to the B.S. Narayan Block entrance
+  { points: [[446, 314], [470, 330], [506, 361]], width: 4, surface: 'paver' },
+  // outer road: parking → round the Lab Block → north of the sports ground → Boys Hostel → Academic Block
+  {
+    points: [
+      [582, 226],
+      [590, 160],
+      [488, 104],
+      [395, 90],
+      [300, 66],
+      [222, 24],
+      [120, 22],
+      [40, 58],
+      [8, 120],
+      [14, 300],
+      [40, 420],
+      [48, 530],
+      [92, 530],
+    ],
+    width: 8,
+    surface: 'asphalt',
+  },
 ]
 
 // ── Compound wall along Doddaballapura Main Road, with two gates ──
@@ -235,6 +269,14 @@ export const START: { pos: P; heading: number } = spawn
 export type Landmark = { id: string; name: string; info: string; marker: P; emoji: string; color: string }
 
 export const LANDMARKS: Landmark[] = [
+  {
+    id: 'hostel',
+    emoji: '🛏️',
+    color: '#e67e22',
+    name: 'Boys Hostel',
+    info: 'Home for hostel students, at the far end of the outer road past the sports ground.',
+    marker: [12, 205],
+  },
   {
     id: 'gate',
     emoji: '🏛️',
@@ -335,7 +377,7 @@ export const LANDMARKS: Landmark[] = [
 
 /** playable area in world metres: [minX, maxX, minZ, maxZ] */
 export const BOUNDS = (() => {
-  const [x0, z0] = toWorld([30, 10])
+  const [x0, z0] = toWorld([-200, -40])
   const [x1, z1] = toWorld([985, 745])
   return [x0, x1, z0, z1] as const
 })()
@@ -370,7 +412,7 @@ export const BENCHES: { at: P; faceTo: P }[] = [
 ]
 
 /** Roads (index into ROADS) that get double-arm street lamps along both edges */
-export const LAMP_ROADS = [1, 3, 4, 6, 9]
+export const LAMP_ROADS = [1, 3, 4, 6, 9, 12]
 
 // ── People ──────────────────────────────────────────────────
 
@@ -388,10 +430,12 @@ export const PEOPLE_GROUPS: { at: P; count: number }[] = [
   { at: [612, 592], count: 3 }, // basketball spectators
   { at: [500, 656], count: 3 }, // Architecture
   { at: [760, 536], count: 3 }, // Kuteera path
+  { at: [-20, 250], count: 5 }, // outside the Boys Hostel
+  { at: [-25, 120], count: 3 },
 ]
 
 /** Roads (index into ROADS) whose footpaths get walking students */
-export const WALK_ROADS = [1, 3, 4, 5, 6, 7, 9]
+export const WALK_ROADS = [1, 3, 4, 5, 6, 7, 9, 12]
 
 /** Jogging loop just inside the sports ground (world metres) */
 export const RUN_LOOP = (() => {
@@ -399,3 +443,9 @@ export const RUN_LOOP = (() => {
   const [cx, cz] = toWorld(f.at)
   return { cx, cz, a: toMetres(f.size[0]) / 2 - 4, b: toMetres(f.size[1]) / 2 - 4, rot: -((f.rot ?? 0) * Math.PI) / 180 }
 })()
+
+/** B.S. Narayan Block main entrance: point on the building face (px) and the direction it faces (deg, 0 = east) */
+export const BSN_ENTRANCE = { at: [436, 314] as P, faceDeg: 0 }
+
+/** The tree belt between the Lab Block and B.S. Narayan Block (px rectangle) gets extra trees */
+export const TREE_BELT = { from: [300, 188] as P, to: [520, 250] as P }

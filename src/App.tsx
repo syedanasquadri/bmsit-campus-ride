@@ -51,12 +51,12 @@ export default function App() {
         shadows
         dpr={[1, 1.5]}
         orthographic={TOP_VIEW}
-        camera={TOP_VIEW ? { zoom: 2.4, position: [0, 300, 0], rotation: [-Math.PI / 2, 0, 0], near: 1, far: 1000 } : { fov: 60, near: 0.1, far: 500 }}
+        camera={TOP_VIEW ? { zoom: 2.0, position: [-35, 300, -19], rotation: [-Math.PI / 2, 0, 0], near: 1, far: 1000 } : { fov: 60, near: 0.1, far: 500 }}
       >
         <color attach="background" args={['#8fd3ff']} />
         {!TOP_VIEW && <fog attach="fog" args={['#bfe6ff', 110, 300]} />}
         {!TOP_VIEW && <Sky sunPosition={[60, 40, 30]} turbidity={2} rayleigh={1.6} mieCoefficient={0.004} mieDirectionalG={0.8} />}
-        <hemisphereLight args={['#dff3ff', '#7fbf4f', 0.9]} />
+        <hemisphereLight args={['#e6f4ff', '#c2c9b0', 0.9]} />
         <SunLight />
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>

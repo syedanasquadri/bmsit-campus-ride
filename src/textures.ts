@@ -194,3 +194,52 @@ export function groundTexture(rx: number, ry: number) {
   t.needsUpdate = true
   return t
 }
+
+/** Curtain-wall glass: tinted panes with light mullions. One tile = one pane. */
+export function curtainGlassTexture() {
+  return make(
+    'curtain',
+    64,
+    64,
+    (g) => {
+      const grad = g.createLinearGradient(0, 0, 64, 64)
+      grad.addColorStop(0, '#2f7f99')
+      grad.addColorStop(0.55, '#1b4f66')
+      grad.addColorStop(1, '#3a9bb8')
+      g.fillStyle = grad
+      g.fillRect(0, 0, 64, 64)
+      g.fillStyle = 'rgba(255,255,255,0.12)'
+      g.beginPath()
+      g.moveTo(8, 64)
+      g.lineTo(30, 0)
+      g.lineTo(42, 0)
+      g.lineTo(20, 64)
+      g.fill()
+      g.fillStyle = '#d5dde1'
+      g.fillRect(0, 0, 64, 3)
+      g.fillRect(0, 0, 3, 64)
+    },
+    true,
+  )
+}
+
+/** Polished black granite cladding tiles. */
+export function graniteTexture() {
+  return make(
+    'granite',
+    64,
+    64,
+    (g) => {
+      g.fillStyle = '#1d2129'
+      g.fillRect(0, 0, 64, 64)
+      g.fillStyle = 'rgba(255,255,255,0.05)'
+      for (let i = 0; i < 40; i++) g.fillRect((i * 37) % 64, (i * 23) % 64, 2, 1)
+      g.fillStyle = '#3b414c'
+      g.fillRect(0, 0, 64, 2)
+      g.fillRect(0, 32, 64, 2)
+      g.fillRect(0, 0, 2, 32)
+      g.fillRect(32, 32, 2, 32)
+    },
+    true,
+  )
+}

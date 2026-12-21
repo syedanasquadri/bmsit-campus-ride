@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   BENCHES,
   BIKE_ROWS,
+  BSN_ENTRANCE,
   BUS,
   CANTEEN,
   LAMP_ROADS,
@@ -24,7 +25,7 @@ import {
 } from '../campus'
 import { insideOtherRoad, roadSegments } from '../geo'
 import { TOP_VIEW } from '../store'
-import { kerbTexture, latticeTexture, paverTexture, textTexture, tileTexture } from '../textures'
+import { curtainGlassTexture, graniteTexture, kerbTexture, latticeTexture, paverTexture, textTexture, tileTexture } from '../textures'
 
 const DEG = Math.PI / 180
 
@@ -51,6 +52,7 @@ export function Details() {
       <Kuteera />
       <StreetLamps />
       <Buntings />
+      <BsnEntrance />
     </>
   )
 }
@@ -718,5 +720,155 @@ function Buntings() {
     <instancedMesh ref={ref} args={[flagGeo, undefined, flags.length]}>
       <meshBasicMaterial side={DoubleSide} />
     </instancedMesh>
+  )
+}
+
+// ── B.S. Narayan Block entrance (from a photo of the real one) ──
+// Local frame: origin on the building face, +z pointing out of the building.
+
+function tiled(base: ReturnType<typeof graniteTexture>, rx: number, ry: number) {
+  const t = base.clone()
+  t.repeat.set(rx, ry)
+  t.needsUpdate = true
+  return t
+}
+
+const STONE = '#8f9296'
+
+function BsnEntrance() {
+  const [x, z] = toWorld(BSN_ENTRANCE.at)
+  const rot = Math.PI / 2 - BSN_ENTRANCE.faceDeg * DEG
+  const tex = useMemo(
+    () => ({
+      atrium: tiled(curtainGlassTexture(), 5, 7),
+      side: tiled(curtainGlassTexture(), 2, 7),
+      graniteTall: tiled(graniteTexture(), 2, 9),
+      graniteLow: tiled(graniteTexture(), 3, 1),
+      paver: tiled(paverTexture(), 9, 5),
+    }),
+    [],
+  )
+  const STEPS = 4
+  const RISE = 0.17
+  const TREAD = 0.42
+  const landingH = STEPS * RISE
+
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      <RigidBody type="fixed" colliders={false}>
+        {/* the whole stair block + side walls: you can't ride up the steps */}
+        <CuboidCollider args={[4.6, 0.6, 2.4]} position={[0, 0.6, 2.2]} />
+        <CuboidCollider args={[0.7, 5, 0.7]} position={[-4.3, 5, 4.6]} />
+        <CuboidCollider args={[0.7, 5, 0.7]} position={[4.3, 5, 4.6]} />
+      </RigidBody>
+
+      {/* glass atrium set into the facade */}
+      <mesh position={[0, 5.2, 0.25]}>
+        <boxGeometry args={[7, 10.4, 0.5]} />
+        <meshStandardMaterial map={tex.atrium} metalness={0.4} roughness={0.12} />
+      </mesh>
+      {/* black granite cladding either side */}
+      {[-1, 1].map((sd) => (
+        <mesh key={`g${sd}`} position={[sd * 5.1, 5.2, 0.45]} castShadow>
+          <boxGeometry args={[3.2, 10.4, 0.9]} />
+          <meshStandardMaterial map={tex.graniteTall} metalness={0.3} roughness={0.25} />
+        </mesh>
+      ))}
+      {/* tall white pillars and the canopy slab */}
+      {[-1, 1].map((sd) => (
+        <mesh key={`p${sd}`} position={[sd * 4.3, 5.4, 4.6]} castShadow>
+          <boxGeometry args={[1.3, 10.8, 1.3]} />
+          <meshStandardMaterial color="#f4f3ef" />
+        </mesh>
+      ))}
+      <mesh position={[0, 10.9, 2.5]} castShadow receiveShadow>
+        <boxGeometry args={[10, 0.9, 5.2]} />
+        <meshStandardMaterial color="#f4f3ef" />
+      </mesh>
+      {/* glass return walls between pillars and facade */}
+      {[-1, 1].map((sd) => (
+        <mesh key={`r${sd}`} position={[sd * 3.62, 5.4, 2.4]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[4.2, 10.6]} />
+          <meshStandardMaterial map={tex.side} metalness={0.4} roughness={0.12} transparent opacity={0.85} />
+        </mesh>
+      ))}
+
+      {/* doorway with BSN BLOCK sign */}
+      <mesh position={[0, 1.95 + landingH, 0.52]}>
+        <boxGeometry args={[2.8, 3.1, 0.12]} />
+        <meshStandardMaterial color="#e7e1d6" />
+      </mesh>
+      <mesh position={[0, 1.3 + landingH, 0.6]}>
+        <planeGeometry args={[1.5, 2.3]} />
+        <meshStandardMaterial color="#5a4630" emissive="#ffcf7a" emissiveIntensity={0.25} />
+      </mesh>
+      <mesh position={[0, 2.85 + landingH, 0.6]}>
+        <planeGeometry args={[1.7, 0.32]} />
+        <meshBasicMaterial map={textTexture([{ text: 'BSN BLOCK', color: '#1d3f8f' }], { bg: '#ffffff', w: 512, h: 96 })} />
+      </mesh>
+      <mesh position={[0, 2.5 + landingH, 0.61]}>
+        <planeGeometry args={[0.8, 0.16]} />
+        <meshBasicMaterial map={textTexture([{ text: 'LIBRARY', color: '#1d3f8f' }], { bg: '#ffffff', w: 256, h: 64 })} />
+      </mesh>
+
+      {/* landing + grey stone steps */}
+      <mesh position={[0, landingH / 2, 1.1]} receiveShadow castShadow>
+        <boxGeometry args={[7.6, landingH, 1.4]} />
+        <meshStandardMaterial color={STONE} />
+      </mesh>
+      {Array.from({ length: STEPS }).map((_, i) => {
+        const h = (STEPS - i) * RISE
+        return (
+          <mesh key={`s${i}`} position={[0, h / 2, 1.8 + (i + 0.5) * TREAD]} receiveShadow castShadow>
+            <boxGeometry args={[7.6 - i * 0.05, h, TREAD]} />
+            <meshStandardMaterial color={i % 2 ? '#86898d' : STONE} />
+          </mesh>
+        )
+      })}
+      {/* black granite side walls with steel handrails */}
+      {[-1, 1].map((sd) => (
+        <group key={`w${sd}`} position={[sd * 4.1, 0, 2.4]}>
+          <mesh position={[0, 0.55, 0]} castShadow>
+            <boxGeometry args={[0.6, 1.1, 3.4]} />
+            <meshStandardMaterial map={tex.graniteLow} metalness={0.3} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 1.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 3.2, 8]} />
+            <meshStandardMaterial color="#cfd4d9" metalness={0.9} roughness={0.2} />
+          </mesh>
+          {[-1.4, 1.4].map((pz) => (
+            <mesh key={pz} position={[0, 1.3, pz]}>
+              <cylinderGeometry args={[0.03, 0.03, 0.5, 6]} />
+              <meshStandardMaterial color="#cfd4d9" metalness={0.9} roughness={0.2} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* potted plants on the steps and landing */}
+      {[
+        [-3.2, landingH, 1.2],
+        [3.2, landingH, 1.2],
+        [-3.4, RISE * 2, 2.9],
+        [3.4, RISE * 2, 2.9],
+        [-2.4, landingH, 0.9],
+        [2.4, landingH, 0.9],
+      ].map(([px, py, pz], i) => (
+        <group key={`pot${i}`} position={[px, py, pz]}>
+          <mesh position={[0, 0.2, 0]} castShadow>
+            <cylinderGeometry args={[0.22, 0.17, 0.4, 10]} />
+            <meshStandardMaterial color={i % 2 ? '#2d2d2d' : '#c0683f'} />
+          </mesh>
+          <mesh position={[0, 0.62, 0]} castShadow>
+            <icosahedronGeometry args={[0.38, 0]} />
+            <meshStandardMaterial color={i % 3 ? '#3f9b3a' : '#5cbf3a'} flatShading />
+          </mesh>
+        </group>
+      ))}
+      {/* red paver forecourt */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 5.9]} receiveShadow>
+        <planeGeometry args={[9, 3.6]} />
+        <meshStandardMaterial map={tex.paver} />
+      </mesh>
+    </group>
   )
 }

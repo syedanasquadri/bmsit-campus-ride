@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { BUILDINGS, FIELDS, LANDMARKS, MAIN_ROAD, ORIGIN, ROADS, SCALE, WALL, type Road } from '../campus'
 import { getGame, player } from '../store'
 
-const MAP_W = 990
-const MAP_H = 750
+const MAP_X0 = -210 // the map now extends west of the reference screenshot (Boys Hostel)
+const MAP_Y0 = -50
+const MAP_W = 1200
+const MAP_H = 800
 const ROAD_COLOR: Record<Road['surface'], string> = { asphalt: '#6b6f76', dirt: '#c98d5c', paver: '#c0664a' }
 
 /** Draw the static campus map once (in map pixels, same as campus.ts). */
@@ -14,6 +16,7 @@ function drawStatic(): HTMLCanvasElement {
   const g = c.getContext('2d')!
   g.fillStyle = '#7cc35a'
   g.fillRect(0, 0, MAP_W, MAP_H)
+  g.translate(-MAP_X0, -MAP_Y0)
 
   for (const f of FIELDS) {
     g.save()
@@ -113,12 +116,12 @@ export function Minimap() {
       ctx.fillRect(0, 0, size, size)
 
       const zoom = zoomRef.current ? 0.5 * (size / 170) : size / MAP_W
-      const cx = zoomRef.current ? px : MAP_W / 2
-      const cy = zoomRef.current ? py : MAP_H / 2
+      const cx = zoomRef.current ? px : MAP_X0 + MAP_W / 2
+      const cy = zoomRef.current ? py : MAP_Y0 + MAP_H / 2
       ctx.translate(size / 2, size / 2)
       ctx.scale(zoom, zoom)
       ctx.translate(-cx, -cy)
-      ctx.drawImage(base, 0, 0)
+      ctx.drawImage(base, MAP_X0, MAP_Y0)
 
       // landmark dots: unvisited pulse in their colour, visited get a green tick
       for (const l of LM) {
