@@ -78,7 +78,7 @@ export const BUILDINGS: Building[] = [
     name: 'Lab Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'arc', center: [395, 360], rInner: 180, rOuter: 236, from: -126, to: -48, height: 21 }],
+    parts: [{ kind: 'arc', center: [395, 360], rInner: 180, rOuter: 236, from: -126, to: -60, height: 21 }],
     label: [395, 150],
   },
   {
@@ -163,7 +163,8 @@ export type Field = {
 }
 
 export const FIELDS: Field[] = [
-  { id: 'ground', shape: 'ellipse', at: [205, 172], size: [150, 262], rot: 8, color: '#d9915a', lines: 'cricket' },
+  { id: 'ground', shape: 'ellipse', at: [160, 168], size: [136, 250], rot: 8, color: '#d9915a', lines: 'cricket' },
+  { id: 'labplaza', shape: 'rect', at: [404, 191], size: [64, 20], rot: -3, color: '#b4644c' },
   { id: 'parking', shape: 'ellipse', at: [612, 250], size: [150, 100], rot: -25, color: '#6b6e73' },
   { id: 'basketball', shape: 'rect', at: [630, 562], size: [50, 76], color: '#8f8a84', lines: 'basketball' },
   { id: 'volleyball', shape: 'rect', at: [697, 568], size: [70, 76], color: '#c4744a', lines: 'mudvolley' },
@@ -220,6 +221,36 @@ export const ROADS: Road[] = [
     width: 8,
     surface: 'asphalt',
   },
+  // road along the inside of the Lab Block curve, past its central entrance, to the west road
+  {
+    points: [
+      [522, 256],
+      [518, 261],
+      [505, 246],
+      [488, 232],
+      [469, 220],
+      [449, 212],
+      [428, 205],
+      [403, 202],
+      [378, 203],
+      [357, 207],
+      [336, 214],
+      [316, 223],
+      [298, 235],
+      [270, 255],
+    ],
+    width: 7,
+    surface: 'asphalt',
+  },
+  // paved paths from each building entrance to the nearest road
+  { points: [[404, 186], [403, 199]], width: 5, surface: 'paver' }, // Lab Block
+  { points: [[219, 375], [284, 375]], width: 3.5, surface: 'paver' }, // ECE → west road
+  { points: [[222, 452], [246, 450]], width: 3.5, surface: 'paver' }, // Amphitheatre
+  { points: [[238, 530], [258, 530], [258, 452]], width: 3.5, surface: 'paver' }, // Academic Block east
+  { points: [[336, 630], [372, 596], [395, 574]], width: 3.5, surface: 'paver' }, // Library
+  { points: [[455, 663], [478, 642]], width: 3.5, surface: 'paver' }, // Architecture
+  { points: [[-25, 160], [8, 160]], width: 3.5, surface: 'paver' }, // Hostel A
+  { points: [[-47, 320], [14, 320]], width: 3.5, surface: 'paver' }, // Hostel B
 ]
 
 // ── Compound wall along Doddaballapura Main Road, with two gates ──
@@ -299,7 +330,7 @@ export const LANDMARKS: Landmark[] = [
     color: '#48dbfb',
     name: 'Lab Block',
     info: 'The long curved block of labs. Motor Heads, the college motorsport team, works out of here too.',
-    marker: [522, 262],
+    marker: [404, 204],
   },
   {
     id: 'bsn',
@@ -412,7 +443,7 @@ export const BENCHES: { at: P; faceTo: P }[] = [
 ]
 
 /** Roads (index into ROADS) that get double-arm street lamps along both edges */
-export const LAMP_ROADS = [1, 3, 4, 6, 9, 12]
+export const LAMP_ROADS = [1, 3, 4, 6, 9, 12, 13]
 
 // ── People ──────────────────────────────────────────────────
 
@@ -420,9 +451,9 @@ export const LAMP_ROADS = [1, 3, 4, 6, 9, 12]
 export const PEOPLE_GROUPS: { at: P; count: number }[] = [
   { at: [722, 280], count: 3 }, // inside the main gate
   { at: [652, 270], count: 3 }, // parking
-  { at: [540, 276], count: 5 }, // Lab Block
+  { at: [428, 192], count: 5 }, // Lab Block entrance
   { at: [462, 352], count: 4 }, // B.S. Narayan
-  { at: [290, 236], count: 4 }, // sports ground edge
+  { at: [244, 236], count: 4 }, // sports ground edge
   { at: [228, 426], count: 4 }, // ECE
   { at: [272, 466], count: 6 }, // Amphitheatre
   { at: [548, 470], count: 4 }, // by the two-wheeler parking
@@ -435,7 +466,7 @@ export const PEOPLE_GROUPS: { at: P; count: number }[] = [
 ]
 
 /** Roads (index into ROADS) whose footpaths get walking students */
-export const WALK_ROADS = [1, 3, 4, 5, 6, 7, 9, 12]
+export const WALK_ROADS = [1, 3, 4, 5, 6, 7, 9, 12, 13]
 
 /** Jogging loop just inside the sports ground (world metres) */
 export const RUN_LOOP = (() => {
@@ -447,5 +478,22 @@ export const RUN_LOOP = (() => {
 /** B.S. Narayan Block main entrance: point on the building face (px) and the direction it faces (deg, 0 = east) */
 export const BSN_ENTRANCE = { at: [436, 314] as P, faceDeg: 0 }
 
-/** The tree belt between the Lab Block and B.S. Narayan Block (px rectangle) gets extra trees */
-export const TREE_BELT = { from: [300, 188] as P, to: [520, 250] as P }
+/** Areas that get extra-dense trees (px rectangles) */
+export const TREE_BELTS: { from: P; to: P; tall?: boolean }[] = [
+  { from: [312, 222], to: [446, 250] }, // strip between the Lab Block road and B.S. Narayan Block
+  { from: [500, 130], to: [584, 250], tall: true }, // tall screen between the parking lot and the Lab Block
+  { from: [584, 140], to: [650, 205], tall: true },
+]
+
+/** Building entrances: point on the wall (px), direction it faces (deg: 0 east, 90 south), door width (m) */
+export const ENTRANCES: { name: string; at: P; faceDeg: number; width: number; color: string }[] = [
+  { name: 'LAB BLOCK', at: [404, 180], faceDeg: 93, width: 6, color: '#ff7f50' },
+  { name: 'DEPARTMENT OF ECE', at: [215, 375], faceDeg: 0, width: 4, color: '#20bf6b' },
+  { name: 'AMPHITHEATRE', at: [220, 452], faceDeg: 0, width: 4, color: '#a55eea' },
+  { name: 'ACADEMIC BLOCK', at: [235, 530], faceDeg: 0, width: 5, color: '#fa8231' },
+  { name: 'ACADEMIC BLOCK', at: [89, 530], faceDeg: 180, width: 4, color: '#fa8231' },
+  { name: 'BMSSA LIBRARY', at: [331, 637], faceDeg: -52, width: 5, color: '#0fb9b1' },
+  { name: 'SCHOOL OF ARCHITECTURE', at: [455, 666], faceDeg: -90, width: 4, color: '#eb3b5a' },
+  { name: 'BOYS HOSTEL', at: [-28, 160], faceDeg: 0, width: 4, color: '#e67e22' },
+  { name: 'BOYS HOSTEL', at: [-50, 320], faceDeg: 0, width: 4, color: '#e67e22' },
+]

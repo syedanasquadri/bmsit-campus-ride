@@ -12,6 +12,7 @@ import {
   BIKE_ROWS,
   BSN_ENTRANCE,
   BUS,
+  ENTRANCES,
   CANTEEN,
   LAMP_ROADS,
   ROADS,
@@ -53,6 +54,9 @@ export function Details() {
       <StreetLamps />
       <Buntings />
       <BsnEntrance />
+      {ENTRANCES.map((e, i) => (
+        <Entrance key={i} e={e} />
+      ))}
     </>
   )
 }
@@ -869,6 +873,77 @@ function BsnEntrance() {
         <planeGeometry args={[9, 3.6]} />
         <meshStandardMaterial map={tex.paver} />
       </mesh>
+    </group>
+  )
+}
+
+// ── a standard entrance: canopy on pillars, glass doors, steps, name board ──
+// Local frame: origin on the wall, +z pointing out of the building.
+
+function Entrance({ e }: { e: (typeof ENTRANCES)[number] }) {
+  const [x, z] = toWorld(e.at)
+  const rot = Math.PI / 2 - e.faceDeg * DEG
+  const W = e.width
+  const glass = useMemo(() => tiled(curtainGlassTexture(), Math.max(2, Math.round(W / 1.2)), 3), [W])
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      <RigidBody type="fixed" colliders={false}>
+        {[-1, 1].map((sd) => (
+          <CuboidCollider key={sd} args={[0.3, 2, 0.3]} position={[sd * (W / 2 + 0.6), 2, 2.6]} />
+        ))}
+      </RigidBody>
+      {/* glass doors and surround */}
+      <mesh position={[0, 1.8, 0.08]}>
+        <boxGeometry args={[W + 0.6, 3.6, 0.12]} />
+        <meshStandardMaterial color="#e9e6df" />
+      </mesh>
+      <mesh position={[0, 1.6, 0.16]}>
+        <planeGeometry args={[W, 3]} />
+        <meshStandardMaterial map={glass} metalness={0.4} roughness={0.12} />
+      </mesh>
+      {/* canopy on two pillars */}
+      <mesh position={[0, 4.0, 1.45]} castShadow receiveShadow>
+        <boxGeometry args={[W + 2.4, 0.4, 3.1]} />
+        <meshStandardMaterial color="#f6f5f1" />
+      </mesh>
+      <mesh position={[0, 3.75, 1.45]}>
+        <boxGeometry args={[W + 2.45, 0.12, 3.15]} />
+        <meshStandardMaterial color={e.color} />
+      </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * (W / 2 + 0.6), 1.9, 2.6]} castShadow>
+          <boxGeometry args={[0.45, 3.8, 0.45]} />
+          <meshStandardMaterial color="#f6f5f1" />
+        </mesh>
+      ))}
+      {/* name board on the canopy front */}
+      <mesh position={[0, 4.0, 3.02]}>
+        <planeGeometry args={[Math.min(W + 2, 0.32 * e.name.length + 1), 0.34]} />
+        <meshBasicMaterial map={textTexture([{ text: e.name, color: '#ffffff' }], { bg: e.color, w: 1024, h: 112 })} />
+      </mesh>
+      {/* steps */}
+      {[0, 1, 2].map((i) => {
+        const h = (3 - i) * 0.14
+        return (
+          <mesh key={i} position={[0, h / 2, 0.45 + i * 0.4]} receiveShadow castShadow>
+            <boxGeometry args={[W + 1.2, h, 0.4]} />
+            <meshStandardMaterial color={i % 2 ? '#9a9da1' : '#a9acb0'} />
+          </mesh>
+        )
+      })}
+      {/* potted plants either side */}
+      {[-1, 1].map((sd) => (
+        <group key={`p${sd}`} position={[sd * (W / 2 + 1.25), 0, 1.0]}>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.25, 0.19, 0.44, 10]} />
+            <meshStandardMaterial color="#c0683f" />
+          </mesh>
+          <mesh position={[0, 0.7, 0]} castShadow>
+            <icosahedronGeometry args={[0.42, 0]} />
+            <meshStandardMaterial color="#4caf50" flatShading />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }

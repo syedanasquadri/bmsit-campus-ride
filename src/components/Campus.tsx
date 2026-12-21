@@ -5,7 +5,7 @@ import { BoxGeometry, BufferGeometry, CanvasTexture, Color, InstancedMesh, MeshS
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
   BOUNDS,
-  TREE_BELT,
+  TREE_BELTS,
   BUILDINGS,
   FIELDS,
   MAIN_ROAD,
@@ -552,17 +552,24 @@ function Trees() {
         const k = r()
         trees.push({ x: tx, z: tz, s: 0.8 + r() * 0.6, kind: k < 0.14 ? 'palm' : k < 0.4 ? 'tall' : 'broad', tint: Math.floor(r() * 5) })
       }
-    // a thick belt of trees between the Lab Block and B.S. Narayan Block
-    const [bx0, bz0] = toWorld(TREE_BELT.from)
-    const [bx1, bz1] = toWorld(TREE_BELT.to)
-    for (let x = bx0; x < bx1; x += 4.2)
-      for (let z = bz0; z < bz1; z += 4.2) {
+    // extra-dense tree belts (beside BSN, and a screen between the parking and the Lab Block)
+    for (const belt of TREE_BELTS) {
+    const [bx0, bz0] = toWorld(belt.from)
+    const [bx1, bz1] = toWorld(belt.to)
+    const step = belt.tall ? 3.6 : 4.2
+    for (let x = bx0; x < bx1; x += step)
+      for (let z = bz0; z < bz1; z += step) {
         const tx = x + (r() - 0.5) * 3
         const tz = z + (r() - 0.5) * 3
         if (!isFreeForTree(tx, tz, 2.5)) continue
         if (trees.some((t) => Math.abs(t.x - tx) < 2.6 && Math.abs(t.z - tz) < 2.6)) continue
-        trees.push({ x: tx, z: tz, s: 0.9 + r() * 0.6, kind: r() < 0.5 ? 'tall' : 'broad', tint: Math.floor(r() * 5) })
+        trees.push(
+          belt.tall
+            ? { x: tx, z: tz, s: 1.5 + r() * 0.5, kind: 'tall', tint: Math.floor(r() * 5) }
+            : { x: tx, z: tz, s: 0.9 + r() * 0.6, kind: r() < 0.5 ? 'tall' : 'broad', tint: Math.floor(r() * 5) },
+        )
       }
+    }
     const bushes: { x: number; z: number; s: number; tint: number }[] = []
     for (let i = 0; i < 900; i++) {
       const bx = x0 + r() * (x1 - x0)
