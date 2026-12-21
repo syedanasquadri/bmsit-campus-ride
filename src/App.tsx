@@ -5,6 +5,7 @@ import { Sky } from '@react-three/drei'
 import { Physics } from '@react-three/rapier'
 import { Bike } from './components/Bike'
 import { Campus } from './components/Campus'
+import { Details } from './components/Details'
 import { Landmarks } from './components/Landmarks'
 import { Hud } from './components/Hud'
 import { input, player, TOP_VIEW } from './store'
@@ -58,6 +59,7 @@ export default function App() {
         <Suspense fallback={null}>
           <Physics gravity={[0, -20, 0]}>
             <Campus />
+            <Details />
             <Bike />
           </Physics>
           {!TOP_VIEW && <Landmarks />}

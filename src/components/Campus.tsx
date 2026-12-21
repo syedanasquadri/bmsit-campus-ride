@@ -20,6 +20,7 @@ import {
   type Road,
 } from '../campus'
 import { arcSegments, boxWorld, isFreeForTree, roadSegments } from '../geo'
+import { groundTexture } from '../textures'
 import { TOP_VIEW } from '../store'
 
 const DEG = Math.PI / 180
@@ -60,7 +61,7 @@ function Ground() {
       <CuboidCollider args={[w / 2, 0.5, d / 2]} position={[cx, -0.5, cz]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]} receiveShadow>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#6f9a55" />
+        <meshStandardMaterial map={groundTexture(w / 24, d / 24)} />
       </mesh>
     </RigidBody>
   )
@@ -68,7 +69,7 @@ function Ground() {
 
 // ── roads ───────────────────────────────────────────────────
 
-const SURFACE = { asphalt: '#55595f', dirt: '#b98a62', paver: '#a39a8e' }
+const SURFACE = { asphalt: '#55595f', dirt: '#b98a62', paver: '#b4644c' }
 
 function RoadMesh({ road, layer = 0, centreLine = false }: { road: Road; layer?: number; centreLine?: boolean }) {
   const y = road.surface === 'asphalt' ? 0.03 : 0.025 + layer * 0.0005
@@ -255,10 +256,12 @@ function facadeMaterial(wall: string, roof: string) {
   g.fillRect(0, 0, 64, 64)
   g.fillStyle = roof
   g.fillRect(0, 0, 64, 6) // slab band; also sampled for roofs
-  g.fillStyle = '#3b5068'
-  g.fillRect(12, 20, 40, 28) // window
-  g.fillStyle = 'rgba(255,255,255,0.18)'
-  g.fillRect(12, 20, 40, 6)
+  g.fillStyle = '#2f6b82'
+  g.fillRect(4, 22, 56, 26) // blue-green glass
+  g.fillStyle = 'rgba(190,235,245,0.35)'
+  g.fillRect(4, 22, 56, 7)
+  g.fillStyle = 'rgba(255,255,255,0.5)'
+  g.fillRect(30, 22, 3, 26) // mullion
   const t: Texture = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.wrapS = t.wrapT = RepeatWrapping
@@ -390,9 +393,9 @@ function CompoundWall() {
           </mesh>
         ))}
       </RigidBody>
-      {WALL.gates.map((g, gi) => {
+      {WALL.gates.slice(1).map((g) => {
         const [x, z] = toWorld([wallXAt(g.y), g.y])
-        const main = gi === 0
+        const main = false
         return (
           <group key={g.name} position={[x, 0, z]} rotation={[0, wallRot, 0]}>
             <RigidBody type="fixed" colliders="cuboid">
@@ -430,55 +433,103 @@ function rng(seed: number) {
   }
 }
 
+type Tree = { x: number; z: number; s: number; kind: 'broad' | 'tall' | 'palm'; tint: number }
+
+const CROWN_GREENS = ['#3d7a32', '#4b8b3b', '#2f6b2c', '#5a9a3f', '#36702f']
+
 function Trees() {
-  const trees = useMemo(() => {
+  const { trees, bushes } = useMemo(() => {
     const r = rng(7)
     const [x0, x1, z0, z1] = BOUNDS
-    const out: { x: number; z: number; s: number }[] = []
-    const step = 9
+    const trees: Tree[] = []
+    const step = 7
     for (let x = x0 + 4; x < x1; x += step)
       for (let z = z0 + 4; z < z1; z += step) {
-        if (r() < 0.25) continue
-        const tx = x + (r() - 0.5) * step * 0.8
-        const tz = z + (r() - 0.5) * step * 0.8
-        if (isFreeForTree(tx, tz)) out.push({ x: tx, z: tz, s: 0.8 + r() * 0.7 })
+        if (r() < 0.12) continue
+        const tx = x + (r() - 0.5) * step * 0.9
+        const tz = z + (r() - 0.5) * step * 0.9
+        if (!isFreeForTree(tx, tz)) continue
+        const k = r()
+        trees.push({ x: tx, z: tz, s: 0.8 + r() * 0.6, kind: k < 0.14 ? 'palm' : k < 0.4 ? 'tall' : 'broad', tint: Math.floor(r() * 5) })
       }
-    return out
+    const bushes: { x: number; z: number; s: number; tint: number }[] = []
+    for (let i = 0; i < 900; i++) {
+      const bx = x0 + r() * (x1 - x0)
+      const bz = z0 + r() * (z1 - z0)
+      if (isFreeForTree(bx, bz, 1.6)) bushes.push({ x: bx, z: bz, s: 0.5 + r() * 0.8, tint: Math.floor(r() * 5) })
+    }
+    return { trees, bushes }
   }, [])
 
   const trunks = useRef<InstancedMesh>(null)
   const crowns = useRef<InstancedMesh>(null)
+  const fronds = useRef<InstancedMesh>(null)
+  const shrubs = useRef<InstancedMesh>(null)
+  const palms = trees.filter((t) => t.kind === 'palm')
+  const leafy = trees.filter((t) => t.kind !== 'palm')
 
   useLayoutEffect(() => {
     const o = new Object3D()
+    const c = new Color()
     trees.forEach((t, i) => {
-      o.position.set(t.x, 1.2 * t.s, t.z)
-      o.scale.setScalar(t.s)
+      const h = t.kind === 'tall' ? 7 : t.kind === 'palm' ? 7.5 : 3
+      const thick = t.kind === 'palm' ? 0.55 : t.kind === 'tall' ? 1.2 : 1
+      o.position.set(t.x, (h * t.s) / 2, t.z)
       o.rotation.set(0, 0, 0)
+      o.scale.set(t.s * thick, (h * t.s) / 2.4, t.s * thick)
       o.updateMatrix()
       trunks.current!.setMatrixAt(i, o.matrix)
-      o.position.set(t.x, 3.6 * t.s, t.z)
+    })
+    leafy.forEach((t, i) => {
+      const y = t.kind === 'tall' ? 8.2 : 4
+      const sc = t.kind === 'tall' ? 1.5 : 1.15
+      o.position.set(t.x, y * t.s, t.z)
       o.rotation.set(0, i, 0)
+      o.scale.set(t.s * sc * 1.25, t.s * sc * 0.85, t.s * sc * 1.25)
       o.updateMatrix()
       crowns.current!.setMatrixAt(i, o.matrix)
+      crowns.current!.setColorAt(i, c.set(CROWN_GREENS[t.tint]))
     })
-    trunks.current!.instanceMatrix.needsUpdate = true
-    crowns.current!.instanceMatrix.needsUpdate = true
-  }, [trees])
+    palms.forEach((t, i) => {
+      o.position.set(t.x, 7.6 * t.s, t.z)
+      o.rotation.set(0, i * 0.7, 0)
+      o.scale.set(t.s * 3.2, t.s * 0.9, t.s * 3.2)
+      o.updateMatrix()
+      fronds.current!.setMatrixAt(i, o.matrix)
+    })
+    bushes.forEach((b, i) => {
+      o.position.set(b.x, 0.35 * b.s, b.z)
+      o.rotation.set(0, i, 0)
+      o.scale.set(b.s * 1.2, b.s * 0.7, b.s * 1.2)
+      o.updateMatrix()
+      shrubs.current!.setMatrixAt(i, o.matrix)
+      shrubs.current!.setColorAt(i, c.set(CROWN_GREENS[(b.tint + 2) % 5]))
+    })
+    for (const m of [trunks, crowns, fronds, shrubs]) m.current!.instanceMatrix.needsUpdate = true
+    for (const m of [crowns, shrubs]) if (m.current!.instanceColor) m.current!.instanceColor.needsUpdate = true
+  }, [trees, leafy, palms, bushes])
 
   return (
     <>
       <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow>
-        <cylinderGeometry args={[0.2, 0.3, 2.4, 6]} />
+        <cylinderGeometry args={[0.18, 0.3, 2.4, 6]} />
         <meshStandardMaterial color="#6b4a2b" />
       </instancedMesh>
-      <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow>
+      <instancedMesh ref={crowns} args={[undefined, undefined, leafy.length]} castShadow>
         <icosahedronGeometry args={[2, 0]} />
-        <meshStandardMaterial color="#3f7a37" flatShading />
+        <meshStandardMaterial flatShading />
+      </instancedMesh>
+      <instancedMesh ref={fronds} args={[undefined, undefined, palms.length]} castShadow>
+        <octahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color="#4f8f2f" flatShading />
+      </instancedMesh>
+      <instancedMesh ref={shrubs} args={[undefined, undefined, bushes.length]}>
+        <icosahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial flatShading />
       </instancedMesh>
       <RigidBody type="fixed" colliders={false}>
         {trees.map((t, i) => (
-          <CylinderCollider key={i} args={[1.5, 0.35 * t.s]} position={[t.x, 1.5, t.z]} />
+          <CylinderCollider key={i} args={[1.5, 0.3 * t.s]} position={[t.x, 1.5, t.z]} />
         ))}
       </RigidBody>
     </>

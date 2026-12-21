@@ -40,7 +40,7 @@ export function roadSegments(points: P[]) {
   return out
 }
 
-function distToSegment(px: number, pz: number, a: P, b: P) {
+export function distToSegment(px: number, pz: number, a: P, b: P) {
   const dx = b[0] - a[0]
   const dz = b[1] - a[1]
   const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz || 1)))
@@ -79,16 +79,21 @@ function inArc(x: number, z: number, p: ArcPart, margin: number) {
 }
 
 /** Is this world point free for a tree? */
-export function isFreeForTree(x: number, z: number) {
+export function isFreeForTree(x: number, z: number, roadMargin = 3.6) {
   // stay inside the campus wall (with a margin)
   const pxX = x / SCALE + ORIGIN[0]
   const pxY = z / SCALE + ORIGIN[1]
   if (pxX > wallXAt(pxY) - 8) return false
   for (const road of [...ROADS, MAIN_ROAD]) {
-    for (const s of roadSegments(road.points)) if (distToSegment(x, z, s.a, s.b) < road.width / 2 + 2.2) return false
+    for (const s of roadSegments(road.points)) if (distToSegment(x, z, s.a, s.b) < road.width / 2 + roadMargin) return false
   }
   for (const b of BUILDINGS)
     for (const p of b.parts) if (p.kind === 'box' ? inBox(x, z, p, 2.5) : inArc(x, z, p, 2.5)) return false
   for (const f of FIELDS) if (inField(x, z, f, 2)) return false
   return true
+}
+
+/** Distance from a world point to the nearest campus road edge (negative = on the road). */
+export function insideOtherRoad(x: number, z: number, skip: number) {
+  return ROADS.some((r, i) => i !== skip && roadSegments(r.points).some((s) => distToSegment(x, z, s.a, s.b) < r.width / 2 + 0.3))
 }

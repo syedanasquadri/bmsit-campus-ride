@@ -61,16 +61,16 @@ export const BUILDINGS: Building[] = [
   {
     id: 'lab',
     name: 'Lab Block',
-    color: '#d8cdbb',
-    roof: '#b7ab97',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [{ kind: 'arc', center: [395, 360], rInner: 172, rOuter: 232, from: -126, to: -48, height: 16 }],
     label: [395, 150],
   },
   {
     id: 'bsn',
     name: 'B.S. Narayan Block',
-    color: '#e2d6c2',
-    roof: '#bdb1a0',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [
       { kind: 'box', at: [370, 302], size: [135, 132], height: 21 },
       { kind: 'box', at: [296, 322], size: [20, 42], height: 12 },
@@ -81,58 +81,50 @@ export const BUILDINGS: Building[] = [
   {
     id: 'ece',
     name: 'Department of ECE',
-    color: '#e6dccb',
-    roof: '#c2b6a2',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [{ kind: 'box', at: [160, 375], size: [110, 92], height: 17 }],
     label: [160, 375],
   },
   {
     id: 'amphi',
     name: 'Amphitheatre',
-    color: '#ece3d3',
-    roof: '#cfc4b0',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [{ kind: 'box', at: [150, 452], size: [140, 56], height: 10 }],
     label: [150, 452],
   },
   {
     id: 'south',
     name: 'Academic Block',
-    color: '#e6dccb',
-    roof: '#c2b6a2',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [{ kind: 'box', at: [162, 530], size: [145, 96], height: 14 }],
     label: [162, 530],
   },
   {
     id: 'library',
     name: 'BMSSA Library',
-    color: '#d9ccb4',
-    roof: '#b9ac95',
+    color: '#f2f1ec',
+    roof: '#c9c6bd',
     parts: [{ kind: 'arc', center: [420, 520], rInner: 148, rOuter: 195, from: 97, to: 158, height: 13 }],
     label: [320, 665],
   },
   {
     id: 'arch',
     name: 'BMS School of Architecture',
-    color: '#dcd3c2',
+    color: '#f2f1ec',
     roof: '#7fae79',
     parts: [{ kind: 'box', at: [455, 695], size: [90, 58], height: 8 }],
     label: [455, 695],
-  },
-  {
-    id: 'canteen',
-    name: 'Kuteera Canteen',
-    color: '#e9b77d',
-    roof: '#a0522d',
-    parts: [{ kind: 'box', at: [808, 572], size: [32, 22], height: 4.5, rot: 17 }],
-    label: [808, 572],
   },
   {
     id: 'vaishnavi',
     name: "Vaishnavi's Corner",
     color: '#f4d35e',
     roof: '#c1121f',
-    parts: [{ kind: 'box', at: [548, 455], size: [16, 11], height: 3.2 }],
-    label: [548, 455],
+    parts: [{ kind: 'box', at: [548, 464], size: [14, 9], height: 3.2 }],
+    label: [548, 464],
   },
 ]
 
@@ -171,26 +163,28 @@ export type Road = { points: P[]; width: number; surface: 'asphalt' | 'dirt' | '
 export const MAIN_ROAD: Road = { points: [[690, -40], [975, 780]], width: 20, surface: 'asphalt' }
 
 export const ROADS: Road[] = [
+  // wide apron in front of the main gate
+  { points: [[805, 293], [738, 297]], width: 22, surface: 'asphalt' },
   // gate 1 → into campus
-  { points: [[775, 292], [700, 300], [640, 322], [560, 340], [470, 382]], width: 8, surface: 'asphalt' },
+  { points: [[740, 297], [700, 300], [640, 322], [560, 340], [470, 382]], width: 8, surface: 'asphalt' },
   // into the parking lot
   { points: [[640, 322], [622, 285]], width: 7, surface: 'asphalt' },
   // up to the Lab Block's east end
-  { points: [[560, 340], [522, 256]], width: 5, surface: 'paver' },
+  { points: [[560, 340], [522, 256]], width: 6, surface: 'asphalt' },
   // south of B.S. Narayan, then north to the sports ground
-  { points: [[470, 382], [290, 386], [270, 255]], width: 6, surface: 'paver' },
-  // down to the long dirt path
-  { points: [[470, 382], [452, 440]], width: 6, surface: 'paver' },
-  // the long dirt path (bike parking, Vaishnavi's Corner) → gate 2
-  { points: [[245, 442], [450, 440], [790, 432], [845, 436]], width: 9, surface: 'dirt' },
+  { points: [[470, 382], [290, 386], [270, 255]], width: 6, surface: 'asphalt' },
+  // down to the long road
+  { points: [[470, 382], [452, 440]], width: 7, surface: 'asphalt' },
+  // the long road lined with two-wheelers → gate 2
+  { points: [[245, 442], [450, 440], [790, 432], [845, 436]], width: 15, surface: 'asphalt' },
   // to the ECE block
-  { points: [[245, 442], [242, 398]], width: 5, surface: 'paver' },
+  { points: [[245, 442], [242, 398]], width: 6, surface: 'asphalt' },
   // to the library courtyard
   { points: [[420, 440], [395, 575]], width: 5, surface: 'paver' },
   // south past the volleyball court to Architecture
-  { points: [[600, 436], [600, 612], [478, 642]], width: 5, surface: 'paver' },
-  // to Kuteera canteen
-  { points: [[775, 434], [782, 560]], width: 5, surface: 'paver' },
+  { points: [[600, 436], [600, 612], [478, 642]], width: 6, surface: 'asphalt' },
+  // red paved walkway to Kuteera
+  { points: [[775, 434], [782, 560]], width: 4, surface: 'paver' },
 ]
 
 // ── Compound wall along Doddaballapura Main Road, with two gates ──
@@ -199,7 +193,7 @@ export const WALL: { from: P; to: P; gates: { y: number; width: number; name: st
   from: [665, -20],
   to: [890, 760],
   gates: [
-    { y: 292, width: 16, name: 'BMSIT&M' },
+    { y: 295, width: 21, name: 'BMSIT&M' },
     { y: 433, width: 12, name: 'Gate 2' },
   ],
 }
@@ -221,10 +215,19 @@ export const WALL_INWARD: P = [-wdy / wlen, wdx / wlen]
 // ── Start: on the main road, just outside gate 1, facing in ──
 
 const gate1 = toWorld([wallXAt(WALL.gates[0].y), WALL.gates[0].y])
-export const START: { pos: P; heading: number } = {
-  pos: [gate1[0] - WALL_INWARD[0] * 14, gate1[1] - WALL_INWARD[1] * 14],
-  heading: Math.atan2(WALL_INWARD[0], WALL_INWARD[1]),
-}
+const spawn = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('spawn') : null
+
+/** Debug: ?spawn=x,y,deg starts the ride at map pixel (x, y), heading deg (0 = east, 90 = south). */
+export const START: { pos: P; heading: number } = spawn
+  ? (() => {
+      const [x, y, deg = 0] = spawn.split(',').map(Number)
+      const a = (deg * Math.PI) / 180
+      return { pos: toWorld([x, y]), heading: Math.atan2(Math.cos(a), Math.sin(a)) }
+    })()
+  : {
+      pos: [gate1[0] - WALL_INWARD[0] * 16 + WALL_DIR[0] * 5, gate1[1] - WALL_INWARD[1] * 16 + WALL_DIR[1] * 5],
+      heading: Math.atan2(WALL_INWARD[0], WALL_INWARD[1]),
+    }
 
 // ── Landmarks: glowing rings you ride into ──────────────────
 
@@ -311,3 +314,33 @@ export const BOUNDS = (() => {
   const [x1, z1] = toWorld([985, 745])
   return [x0, x1, z0, z1] as const
 })()
+
+// ── Street details (from photos of the campus) ──────────────
+
+/** Kuteera: open pavilions with tiled roofs, plus the kitchen block */
+export const CANTEEN = { at: [808, 572] as P, rot: 17 }
+
+/** Two-wheeler parking along the long road: x-ranges (px) and side (-1 north, 1 south) */
+export const BIKE_ROWS: { from: number; to: number; side: 1 | -1 }[] = [
+  { from: 478, to: 584, side: -1 },
+  { from: 618, to: 760, side: -1 },
+  { from: 478, to: 528, side: 1 },
+  { from: 570, to: 584, side: 1 },
+  { from: 618, to: 760, side: 1 },
+]
+
+/** The yellow college bus, parked by the entrance road */
+export const BUS = { at: [676, 292] as P, faceTo: [644, 304] as P }
+
+export type Sign = { kind: 'hostel' | 'directory'; at: P; faceTo: P }
+export const SIGNS: Sign[] = [
+  { kind: 'hostel', at: [566, 330], faceTo: [600, 330] },
+  { kind: 'directory', at: [470, 415], faceTo: [490, 440] },
+]
+
+export const BENCHES: { at: P; faceTo: P }[] = [
+  { at: [548, 330], faceTo: [550, 345] },
+  { at: [520, 424], faceTo: [520, 440] },
+  { at: [655, 422], faceTo: [655, 440] },
+  { at: [760, 548], faceTo: [782, 548] },
+]

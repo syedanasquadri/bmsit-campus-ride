@@ -1,0 +1,582 @@
+// Street-level details modelled on photos of the campus:
+// main gate, striped kerbs + paver footpaths, the college bus,
+// two-wheeler parking, signboards, benches and the Kuteera pavilions.
+
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Html } from '@react-three/drei'
+import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
+import { BoxGeometry, BufferGeometry, Color, InstancedMesh, Object3D, PlaneGeometry } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {
+  BENCHES,
+  BIKE_ROWS,
+  BUS,
+  CANTEEN,
+  ROADS,
+  SIGNS,
+  WALL,
+  WALL_DIR,
+  toWorld,
+  wallXAt,
+  type P,
+  type Sign,
+} from '../campus'
+import { insideOtherRoad, roadSegments } from '../geo'
+import { TOP_VIEW } from '../store'
+import { kerbTexture, latticeTexture, paverTexture, textTexture, tileTexture } from '../textures'
+
+const DEG = Math.PI / 180
+
+/** rotation.y that makes an object's local +z point from `a` to `b` (px) */
+function faceRot(a: P, b: P) {
+  const [ax, az] = toWorld(a)
+  const [bx, bz] = toWorld(b)
+  return Math.atan2(bx - ax, bz - az)
+}
+
+export function Details() {
+  return (
+    <>
+      <MainGate />
+      <KerbsAndFootpaths />
+      <Bus />
+      <TwoWheelers />
+      {SIGNS.map((s, i) => (
+        <Signboard key={i} s={s} />
+      ))}
+      {BENCHES.map((b, i) => (
+        <Bench key={i} at={b.at} faceTo={b.faceTo} />
+      ))}
+      <Kuteera />
+    </>
+  )
+}
+
+// ── main gate ───────────────────────────────────────────────
+
+const CREAM = '#efe8da'
+const CREAM_DARK = '#ded5c3'
+
+function MainGate() {
+  const g = WALL.gates[0]
+  const [x, z] = toWorld([wallXAt(g.y), g.y])
+  const rot = Math.atan2(WALL_DIR[0], WALL_DIR[1]) // local +z along the wall, local +x towards the road
+
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      <RigidBody type="fixed" colliders="cuboid">
+        {[-1, 1].map((s) => (
+          <group key={s}>
+            {/* outer and inner piers */}
+            <mesh position={[0, 2.8, s * 9.3]} castShadow receiveShadow>
+              <boxGeometry args={[4.2, 5.6, 1.6]} />
+              <meshStandardMaterial color={CREAM} />
+            </mesh>
+            <mesh position={[0, 2.8, s * 1.9]} castShadow>
+              <boxGeometry args={[4.2, 5.6, 0.6]} />
+              <meshStandardMaterial color={CREAM} />
+            </mesh>
+          </group>
+        ))}
+        {/* centre island with hedge */}
+        <mesh position={[0.5, 0.55, 0]} castShadow>
+          <boxGeometry args={[6, 1.1, 2.4]} />
+          <meshStandardMaterial color="#3f7d34" />
+        </mesh>
+      </RigidBody>
+
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          {/* flat canopy over each opening */}
+          <mesh position={[0, 6.1, s * 5.4]} castShadow>
+            <boxGeometry args={[4.8, 1.1, 9.6]} />
+            <meshStandardMaterial color={CREAM} />
+          </mesh>
+          <mesh position={[0, 5.52, s * 5.4]}>
+            <boxGeometry args={[4.2, 0.08, 7]} />
+            <meshStandardMaterial color={CREAM_DARK} />
+          </mesh>
+          {/* blue name strip facing the road */}
+          <mesh position={[2.42, 6.2, s * 5.4]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[8.8, 0.75]} />
+            <meshBasicMaterial
+              map={textTexture(
+                [{ text: s < 0 ? 'B.M.S. INSTITUTE OF TECHNOLOGY & MANAGEMENT' : 'B.M.S. SCHOOL OF ARCHITECTURE', color: '#ffffff' }],
+                { bg: '#2d3e8c', font: '700 64px system-ui, sans-serif' },
+              )}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* island kerb + teal pole */}
+      <mesh position={[0.5, 0.12, 0]}>
+        <boxGeometry args={[6.4, 0.24, 2.8]} />
+        <meshStandardMaterial map={kerbTexture('#2e8b57', '#f2f2f2')} />
+      </mesh>
+      <mesh position={[1.5, 6.5, 0]} castShadow>
+        <cylinderGeometry args={[0.16, 0.22, 13, 10]} />
+        <meshStandardMaterial color="#2a9d8f" />
+      </mesh>
+
+      <FlareWall side={-1} letters={['', '', 'B', 'M', 'S']} sign={[{ text: 'BMS ', color: '#d62828' }, { text: 'INSTITUTE OF TECHNOLOGY & MANAGEMENT', color: '#2d3e8c' }]} />
+      <FlareWall side={1} letters={['', '', '', 'A', 'S']} sign={[{ text: 'BMS ', color: '#d62828' }, { text: 'SCHOOL OF ARCHITECTURE', color: '#2d3e8c' }]} />
+    </group>
+  )
+}
+
+/** The curved cream walls that flare out towards the road, with lattice panels. */
+function FlareWall({ side, letters, sign }: { side: 1 | -1; letters: string[]; sign: { text: string; color: string }[] }) {
+  const pts: [number, number][] = [
+    [0, 10.2],
+    [2.4, 14.2],
+    [4.4, 18.6],
+    [5.6, 23.4],
+    [6.2, 28.2],
+  ].map(([px, pz]) => [px, pz * side])
+
+  const segs = pts.slice(0, -1).map((a, i) => {
+    const b = pts[i + 1]
+    const dx = b[0] - a[0]
+    const dz = b[1] - a[1]
+    const len = Math.hypot(dx, dz)
+    let nx = dz / len
+    let nz = -dx / len
+    if (nx < 0) {
+      nx = -nx
+      nz = -nz
+    }
+    return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, len, rot: Math.atan2(dx, dz), nx, nz }
+  })
+
+  let panel = 0
+  return (
+    <group>
+      <RigidBody type="fixed" colliders="cuboid">
+        {segs.map((s, i) => (
+          <mesh key={i} position={[s.x, 1.8, s.z]} rotation={[0, s.rot, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.7, 3.6, s.len + 0.3]} />
+            <meshStandardMaterial color={CREAM} />
+          </mesh>
+        ))}
+      </RigidBody>
+      {segs.map((s, i) => (
+        <mesh key={`c${i}`} position={[s.x, 3.7, s.z]} rotation={[0, s.rot, 0]}>
+          <boxGeometry args={[1.0, 0.25, s.len + 0.4]} />
+          <meshStandardMaterial color={CREAM_DARK} />
+        </mesh>
+      ))}
+      {/* lattice panels, two per segment */}
+      {segs.flatMap((s, i) =>
+        [-0.25, 0.25].map((f) => {
+          const k = panel++
+          const order = side < 0 ? k : 2 * segs.length - 1 - k
+          const letter = letters[order - (2 * segs.length - letters.length)] ?? ''
+          const along = f * s.len
+          const px = s.x + Math.sin(s.rot) * along + s.nx * 0.36
+          const pz = s.z + Math.cos(s.rot) * along + s.nz * 0.36
+          return (
+            <mesh key={`p${i}${f}`} position={[px, 1.75, pz]} rotation={[0, Math.atan2(s.nx, s.nz), 0]}>
+              <planeGeometry args={[1.55, 2.4]} />
+              <meshStandardMaterial map={latticeTexture(letter)} />
+            </mesh>
+          )
+        }),
+      )}
+      {/* name lettering standing on top of the wall */}
+      {(() => {
+        const s = segs[2]
+        return (
+          <mesh position={[s.x + s.nx * 0.1, 4.45, s.z + s.nz * 0.1]} rotation={[0, Math.atan2(s.nx, s.nz), 0]}>
+            <planeGeometry args={[11, 1.1]} />
+            <meshBasicMaterial map={textTexture(sign, { font: '900 76px system-ui, sans-serif' })} transparent />
+          </mesh>
+        )
+      })()}
+    </group>
+  )
+}
+
+// ── kerbs & footpaths ───────────────────────────────────────
+
+function KerbsAndFootpaths() {
+  const { striped, red, paths } = useMemo(() => {
+    const striped: BufferGeometry[] = []
+    const red: BufferGeometry[] = []
+    const paths: BufferGeometry[] = []
+    const PIECE = 2
+
+    ROADS.forEach((road, ri) => {
+      const asphalt = road.surface === 'asphalt'
+      for (const s of roadSegments(road.points)) {
+        const n = Math.max(1, Math.floor(s.len / PIECE))
+        const dirX = Math.sin(s.rotY)
+        const dirZ = Math.cos(s.rotY)
+        for (let i = 0; i < n; i++) {
+          const along = -s.len / 2 + (i + 0.5) * (s.len / n)
+          for (const side of [-1, 1]) {
+            const nx = dirZ * side
+            const nz = -dirX * side
+            const kx = s.x + dirX * along + nx * (road.width / 2 + 0.12)
+            const kz = s.z + dirZ * along + nz * (road.width / 2 + 0.12)
+            if (insideOtherRoad(kx, kz, ri)) continue
+
+            const kerb = new BoxGeometry(0.24, 0.18, s.len / n)
+            const uv = kerb.attributes.uv
+            for (let v = 0; v < uv.count; v++) {
+              const face = Math.floor(v / 4)
+              if (face === 2 || face === 3) uv.setXY(v, uv.getY(v) * (s.len / n / 2), uv.getX(v))
+              else if (face < 2) uv.setX(v, uv.getX(v) * (s.len / n / 2))
+            }
+            kerb.translate(0, 0.09, 0)
+            kerb.rotateY(s.rotY)
+            kerb.translate(kx, 0, kz)
+            ;(asphalt ? striped : red).push(kerb)
+
+            if (!asphalt) continue
+            const fx = s.x + dirX * along + nx * (road.width / 2 + 1.15)
+            const fz = s.z + dirZ * along + nz * (road.width / 2 + 1.15)
+            if (insideOtherRoad(fx, fz, ri)) continue
+            const path = new PlaneGeometry(1.8, s.len / n)
+            const puv = path.attributes.uv
+            for (let v = 0; v < puv.count; v++) puv.setXY(v, puv.getX(v) * 1.8, puv.getY(v) * (s.len / n))
+            path.rotateX(-Math.PI / 2)
+            path.rotateY(s.rotY)
+            path.translate(fx, 0.022, fz)
+            paths.push(path)
+          }
+        }
+      }
+    })
+    const merge = (list: BufferGeometry[]) => {
+      const m = mergeGeometries(list) as BufferGeometry
+      list.forEach((g) => g.dispose())
+      return m
+    }
+    return { striped: merge(striped), red: merge(red), paths: merge(paths) }
+  }, [])
+
+  return (
+    <>
+      <mesh geometry={striped} receiveShadow>
+        <meshStandardMaterial map={kerbTexture('#2e8b57', '#f2f2f2')} />
+      </mesh>
+      <mesh geometry={red} receiveShadow>
+        <meshStandardMaterial color="#9c3d2a" />
+      </mesh>
+      <mesh geometry={paths} receiveShadow>
+        <meshStandardMaterial map={paverTexture()} />
+      </mesh>
+    </>
+  )
+}
+
+// ── college bus ─────────────────────────────────────────────
+
+function Bus() {
+  const [x, z] = toWorld(BUS.at)
+  const rot = faceRot(BUS.at, BUS.faceTo)
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[1.3, 1.6, 5.2]} position={[0, 1.6, 0]} />
+      </RigidBody>
+      <mesh position={[0, 1.75, 0]} castShadow>
+        <boxGeometry args={[2.5, 2.5, 10.2]} />
+        <meshStandardMaterial color="#f4b41a" />
+      </mesh>
+      {/* window band */}
+      <mesh position={[0, 2.25, -0.4]}>
+        <boxGeometry args={[2.54, 0.95, 8.4]} />
+        <meshStandardMaterial color="#2b3440" metalness={0.3} roughness={0.3} />
+      </mesh>
+      {/* windscreen */}
+      <mesh position={[0, 2.1, 5.11]}>
+        <planeGeometry args={[2.2, 1.3]} />
+        <meshStandardMaterial color="#2b3440" metalness={0.3} roughness={0.3} />
+      </mesh>
+      {/* destination board */}
+      <mesh position={[0, 2.88, 5.12]}>
+        <planeGeometry args={[1.8, 0.3]} />
+        <meshBasicMaterial map={textTexture([{ text: 'BMSIT&M', color: '#c1121f' }], { bg: '#ffffff', w: 512, h: 96 })} />
+      </mesh>
+      {/* roof + stripe */}
+      <mesh position={[0, 3.02, 0]}>
+        <boxGeometry args={[2.4, 0.06, 10]} />
+        <meshStandardMaterial color="#f8f8f8" />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 1.26, 1.25, 0]}>
+          <boxGeometry args={[0.02, 0.15, 10.1]} />
+          <meshStandardMaterial color="#c1121f" />
+        </mesh>
+      ))}
+      {[
+        [-1.15, 3.4],
+        [1.15, 3.4],
+        [-1.15, -3.2],
+        [1.15, -3.2],
+      ].map(([wx, wz], i) => (
+        <mesh key={i} position={[wx, 0.5, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.5, 0.5, 0.35, 16]} />
+          <meshStandardMaterial color="#1b1b1b" />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// ── two-wheeler parking ─────────────────────────────────────
+
+const BIKE_COLORS = ['#1d3557', '#d9d9d9', '#111111', '#7b2cbf', '#c1121f', '#457b9d', '#adb5bd', '#264653', '#e9ecef']
+
+function TwoWheelers() {
+  const longRoad = ROADS[6]
+  const [a, b] = [longRoad.points[1], longRoad.points[2]]
+
+  const { bikes, rows } = useMemo(() => {
+    const [ax, az] = toWorld(a)
+    const [bx, bz] = toWorld(b)
+    const len = Math.hypot(bx - ax, bz - az)
+    const dx = (bx - ax) / len
+    const dz = (bz - az) / len
+    const heading = Math.atan2(dx, dz)
+    const off = longRoad.width / 2 - 1.3
+    const bikes: { x: number; z: number; rot: number; color: string }[] = []
+    const rows: { x: number; z: number; len: number; rot: number }[] = []
+    let k = 0
+    for (const row of BIKE_ROWS) {
+      const t0 = (row.from - a[0]) / (b[0] - a[0])
+      const t1 = (row.to - a[0]) / (b[0] - a[0])
+      const nx = -dz * row.side
+      const nz = dx * row.side
+      const rowLen = (t1 - t0) * len
+      const count = Math.floor(rowLen / 0.95)
+      for (let i = 0; i < count; i++) {
+        const t = t0 + ((i + 0.5) / count) * (t1 - t0)
+        k = (k * 31 + 7) % 97
+        if (k % 9 === 0) continue // a few gaps
+        bikes.push({
+          x: ax + dx * t * len + nx * off,
+          z: az + dz * t * len + nz * off,
+          rot: Math.atan2(nx, nz) + 0.45 * row.side + ((k % 5) - 2) * 0.04,
+          color: BIKE_COLORS[k % BIKE_COLORS.length],
+        })
+      }
+      const tm = (t0 + t1) / 2
+      rows.push({ x: ax + dx * tm * len + nx * off, z: az + dz * tm * len + nz * off, len: rowLen, rot: heading })
+    }
+    return { bikes, rows }
+  }, [a, b, longRoad.width])
+
+  const body = useRef<InstancedMesh>(null)
+  const seat = useRef<InstancedMesh>(null)
+  const wheel = useRef<InstancedMesh>(null)
+
+  useLayoutEffect(() => {
+    const o = new Object3D()
+    const c = new Color()
+    const child = new Object3D()
+    o.add(child)
+    bikes.forEach((bk, i) => {
+      o.position.set(bk.x, 0, bk.z)
+      o.rotation.set(0, bk.rot, 0)
+      o.updateMatrixWorld()
+      const put = (mesh: InstancedMesh, idx: number, px: number, py: number, pz: number, rz = 0) => {
+        child.position.set(px, py, pz)
+        child.rotation.set(0, 0, rz)
+        child.updateMatrixWorld()
+        mesh.setMatrixAt(idx, child.matrixWorld)
+      }
+      put(body.current!, i, 0, 0.55, 0)
+      body.current!.setColorAt(i, c.set(bk.color))
+      put(seat.current!, i, 0, 0.88, -0.15)
+      put(wheel.current!, i * 2, 0, 0.27, 0.62, Math.PI / 2)
+      put(wheel.current!, i * 2 + 1, 0, 0.27, -0.62, Math.PI / 2)
+    })
+    for (const m of [body.current!, seat.current!, wheel.current!]) m.instanceMatrix.needsUpdate = true
+    if (body.current!.instanceColor) body.current!.instanceColor.needsUpdate = true
+  }, [bikes])
+
+  return (
+    <>
+      <instancedMesh ref={body} args={[undefined, undefined, bikes.length]} castShadow>
+        <boxGeometry args={[0.38, 0.5, 1.45]} />
+        <meshStandardMaterial />
+      </instancedMesh>
+      <instancedMesh ref={seat} args={[undefined, undefined, bikes.length]}>
+        <boxGeometry args={[0.3, 0.12, 0.7]} />
+        <meshStandardMaterial color="#151515" />
+      </instancedMesh>
+      <instancedMesh ref={wheel} args={[undefined, undefined, bikes.length * 2]}>
+        <cylinderGeometry args={[0.27, 0.27, 0.1, 10]} />
+        <meshStandardMaterial color="#1b1b1b" />
+      </instancedMesh>
+      <RigidBody type="fixed" colliders={false}>
+        {rows.map((r, i) => (
+          <CuboidCollider key={i} args={[0.9, 0.6, r.len / 2]} position={[r.x, 0.6, r.z]} rotation={[0, r.rot, 0]} />
+        ))}
+      </RigidBody>
+    </>
+  )
+}
+
+// ── signboards & benches ────────────────────────────────────
+
+function Signboard({ s }: { s: Sign }) {
+  const [x, z] = toWorld(s.at)
+  const rot = faceRot(s.at, s.faceTo)
+  if (s.kind === 'hostel') {
+    return (
+      <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+        <mesh position={[0, 1.1, -0.06]}>
+          <cylinderGeometry args={[0.05, 0.05, 2.2]} />
+          <meshStandardMaterial color="#333" />
+        </mesh>
+        <mesh position={[0, 2.0, 0]}>
+          <boxGeometry args={[1.6, 0.6, 0.05]} />
+          <meshStandardMaterial color="#f5f5f5" />
+        </mesh>
+        <mesh position={[0, 2.0, 0.03]}>
+          <planeGeometry args={[1.5, 0.52]} />
+          <meshBasicMaterial
+            map={textTexture([{ text: 'WAY TO BOYS HOSTEL', color: '#5a189a' }], {
+              bg: '#ffffff',
+              w: 512,
+              h: 176,
+              font: '900 60px system-ui, sans-serif',
+              arrow: '#d62828',
+            })}
+          />
+        </mesh>
+      </group>
+    )
+  }
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      <RigidBody type="fixed" colliders="cuboid">
+        <mesh position={[-0.85, 1.4, 0]} castShadow>
+          <boxGeometry args={[0.35, 2.8, 0.35]} />
+          <meshStandardMaterial color="#d62828" />
+        </mesh>
+      </RigidBody>
+      <mesh position={[0, 1.5, 0]} castShadow>
+        <boxGeometry args={[1.4, 2.2, 0.1]} />
+        <meshStandardMaterial color="#e9ecef" />
+      </mesh>
+      <mesh position={[0, 2.35, 0.06]}>
+        <planeGeometry args={[1.35, 0.35]} />
+        <meshBasicMaterial map={textTexture([{ text: 'BMSIT&M', color: '#ffffff' }], { bg: '#1f4e9c', w: 512, h: 128 })} />
+      </mesh>
+      {Array.from({ length: 7 }).map((_, i) => (
+        <mesh key={i} position={[0, 2.0 - i * 0.22, 0.06]}>
+          <planeGeometry args={[1.2, 0.12]} />
+          <meshBasicMaterial color={i % 2 ? '#3a5fa8' : '#1f4e9c'} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function Bench({ at, faceTo }: { at: P; faceTo: P }) {
+  const [x, z] = toWorld(at)
+  return (
+    <group position={[x, 0, z]} rotation={[0, faceRot(at, faceTo), 0]}>
+      <mesh position={[0, 0.45, 0]} castShadow>
+        <boxGeometry args={[1.8, 0.08, 0.45]} />
+        <meshStandardMaterial color="#2e9e4f" />
+      </mesh>
+      <mesh position={[0, 0.8, -0.22]} castShadow>
+        <boxGeometry args={[1.8, 0.35, 0.06]} />
+        <meshStandardMaterial color="#2e9e4f" />
+      </mesh>
+      {[-0.75, 0.75].map((lx) => (
+        <mesh key={lx} position={[lx, 0.22, 0]}>
+          <boxGeometry args={[0.08, 0.44, 0.45]} />
+          <meshStandardMaterial color="#f1f1f1" />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+// ── Kuteera canteen: open pavilions with tiled roofs ────────
+
+function Kuteera() {
+  const [x, z] = toWorld(CANTEEN.at)
+  const rot = -CANTEEN.rot * DEG
+  const tiles = useMemo(() => {
+    const t = tileTexture().clone()
+    t.repeat.set(6, 3)
+    t.needsUpdate = true
+    return t
+  }, [])
+
+  return (
+    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+      {[-7.5, 7.5].map((px) => (
+        <group key={px} position={[px, 0, 1.5]}>
+          {/* floor */}
+          <mesh position={[0, 0.08, 0]} receiveShadow>
+            <cylinderGeometry args={[6.4, 6.4, 0.16, 8]} />
+            <meshStandardMaterial color="#8d8a86" />
+          </mesh>
+          {/* black steel columns */}
+          <RigidBody type="fixed" colliders={false}>
+            {Array.from({ length: 8 }).map((_, i) => {
+              const a = (i / 8) * Math.PI * 2 + Math.PI / 8
+              return <CylinderCollider key={i} args={[1.7, 0.15]} position={[Math.cos(a) * 5.6, 1.7, Math.sin(a) * 5.6]} />
+            })}
+          </RigidBody>
+          {Array.from({ length: 8 }).map((_, i) => {
+            const a = (i / 8) * Math.PI * 2 + Math.PI / 8
+            return (
+              <mesh key={i} position={[Math.cos(a) * 5.6, 1.7, Math.sin(a) * 5.6]} castShadow>
+                <boxGeometry args={[0.18, 3.4, 0.18]} />
+                <meshStandardMaterial color="#1c1c1c" />
+              </mesh>
+            )
+          })}
+          {/* tiled pyramid roof */}
+          <mesh position={[0, 3.4 + 1.5, 0]} rotation={[0, Math.PI / 8, 0]} castShadow receiveShadow>
+            <coneGeometry args={[7.6, 3, 8]} />
+            <meshStandardMaterial map={tiles} />
+          </mesh>
+          <mesh position={[0, 6.55, 0]}>
+            <sphereGeometry args={[0.25, 8, 8]} />
+            <meshStandardMaterial color="#6b2d16" />
+          </mesh>
+          {/* black tables */}
+          {[-2.6, 0, 2.6].flatMap((tx) =>
+            [-1.6, 1.6].map((tz) => (
+              <mesh key={`${tx}${tz}`} position={[tx, 0.78, tz]} castShadow>
+                <boxGeometry args={[0.8, 0.07, 2.4]} />
+                <meshStandardMaterial color="#202020" />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+      {/* kitchen counters */}
+      <RigidBody type="fixed" colliders="cuboid">
+        <mesh position={[0, 1.6, -8]} castShadow receiveShadow>
+          <boxGeometry args={[18, 3.2, 3.6]} />
+          <meshStandardMaterial color="#cfe3ec" />
+        </mesh>
+      </RigidBody>
+      <mesh position={[0, 3.35, -8]}>
+        <boxGeometry args={[18.6, 0.3, 4.2]} />
+        <meshStandardMaterial color="#b9b2a7" />
+      </mesh>
+      <mesh position={[0, 2.6, -6.18]}>
+        <planeGeometry args={[4.5, 0.8]} />
+        <meshBasicMaterial map={textTexture([{ text: 'KAAPI KUTEERA', color: '#ffd166' }], { bg: '#7a1f1f', w: 512, h: 96 })} />
+      </mesh>
+      {!TOP_VIEW && (
+        <Html position={[0, 10, 0]} center distanceFactor={60} pointerEvents="none" zIndexRange={[10, 0]}>
+          <div className="building-label">Kuteera Canteen</div>
+        </Html>
+      )}
+    </group>
+  )
+}

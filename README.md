@@ -28,6 +28,7 @@ src/
   components/
     Bike.tsx             ← bike + rider model, riding physics, chase camera
     Campus.tsx           ← ground, roads, gate, buildings, sports ground, trees
+    Details.tsx          ← main gate, kerbs, bus, two-wheelers, signs, Kuteera
     Landmarks.tsx        ← glowing rings + proximity detection
     Hud.tsx              ← start screen, info cards, speedometer
     Joystick.tsx         ← touch joystick for phones
@@ -40,6 +41,9 @@ The layout in `src/campus.ts` was traced from a Google Maps satellite screenshot
 - Buildings can be boxes or curved arcs (the Lab Block and BMSSA Library are arcs).
 - Roads are polylines of pixel points with a width in metres.
 - Open the game with **`?top`** at the end of the URL to see the whole map from above and compare it with the satellite view.
+- Open it with **`?spawn=x,y,deg`** to start riding at any map pixel (deg: 0 = east, 90 = south), e.g. `?spawn=780,520,95` starts at Kuteera.
+
+Street details (gate, kerbs, bus, parked two-wheelers, signboards, benches, Kuteera pavilions) are in `src/components/Details.tsx`, modelled on photos of the campus.
 
 ## Run locally
 
