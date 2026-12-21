@@ -63,7 +63,7 @@ export const BUILDINGS: Building[] = [
     name: 'Lab Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'arc', center: [395, 360], rInner: 172, rOuter: 232, from: -126, to: -48, height: 16 }],
+    parts: [{ kind: 'arc', center: [395, 360], rInner: 172, rOuter: 232, from: -126, to: -48, height: 21 }],
     label: [395, 150],
   },
   {
@@ -72,7 +72,7 @@ export const BUILDINGS: Building[] = [
     color: '#f2f1ec',
     roof: '#c9c6bd',
     parts: [
-      { kind: 'box', at: [370, 302], size: [135, 132], height: 21 },
+      { kind: 'box', at: [370, 302], size: [135, 132], height: 25 },
       { kind: 'box', at: [296, 322], size: [20, 42], height: 12 },
     ],
     label: [370, 302],
@@ -83,7 +83,7 @@ export const BUILDINGS: Building[] = [
     name: 'Department of ECE',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'box', at: [160, 375], size: [110, 92], height: 17 }],
+    parts: [{ kind: 'box', at: [160, 375], size: [110, 92], height: 18 }],
     label: [160, 375],
   },
   {
@@ -99,7 +99,7 @@ export const BUILDINGS: Building[] = [
     name: 'Academic Block',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'box', at: [162, 530], size: [145, 96], height: 14 }],
+    parts: [{ kind: 'box', at: [162, 530], size: [145, 96], height: 18 }],
     label: [162, 530],
   },
   {
@@ -107,7 +107,7 @@ export const BUILDINGS: Building[] = [
     name: 'BMSSA Library',
     color: '#f2f1ec',
     roof: '#c9c6bd',
-    parts: [{ kind: 'arc', center: [420, 520], rInner: 148, rOuter: 195, from: 97, to: 158, height: 13 }],
+    parts: [{ kind: 'arc', center: [420, 520], rInner: 148, rOuter: 195, from: 97, to: 158, height: 14 }],
     label: [320, 665],
   },
   {
@@ -344,3 +344,6 @@ export const BENCHES: { at: P; faceTo: P }[] = [
   { at: [655, 422], faceTo: [655, 440] },
   { at: [760, 548], faceTo: [782, 548] },
 ]
+
+/** Roads (index into ROADS) that get double-arm street lamps along both edges */
+export const LAMP_ROADS = [1, 3, 4, 6, 9]

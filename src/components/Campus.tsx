@@ -260,8 +260,9 @@ function facadeMaterial(wall: string, roof: string) {
   g.fillRect(4, 22, 56, 26) // blue-green glass
   g.fillStyle = 'rgba(190,235,245,0.35)'
   g.fillRect(4, 22, 56, 7)
-  g.fillStyle = 'rgba(255,255,255,0.5)'
+  g.fillStyle = '#26323b'
   g.fillRect(30, 22, 3, 26) // mullion
+  g.fillRect(4, 46, 56, 2)
   const t: Texture = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.wrapS = t.wrapT = RepeatWrapping
@@ -290,6 +291,43 @@ function blockGeometry({ x, z, rotY, w, h, d }: Block) {
   return geo
 }
 
+/** Projecting floor slabs (merged into the facade mesh, sampling the white wall colour). */
+function slabGeometries({ x, z, rotY, w, h, d }: Block) {
+  const out: BufferGeometry[] = []
+  for (let y = FLOOR; y < h - 0.5; y += FLOOR) {
+    const g = new BoxGeometry(w + 0.7, 0.28, d + 0.7)
+    const uv = g.attributes.uv
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, 0.02, 0.5)
+    g.translate(0, y - 0.2, 0)
+    g.rotateY(rotY)
+    g.translate(x, 0, z)
+    out.push(g)
+  }
+  return out
+}
+
+/** Vertical blue-glass strips (stair cores) on the long faces of tall blocks. */
+function glassGeometries({ x, z, rotY, w, h, d }: Block, arc: boolean) {
+  const out: BufferGeometry[] = []
+  if (h < 12) return out
+  const long = Math.max(w, d)
+  const alongZ = d >= w
+  const spots = arc ? [0] : long > 30 ? [-0.32, 0.32] : [0]
+  for (const f of spots)
+    for (const side of arc ? [1] : [-1, 1]) {
+      const g = new BoxGeometry(alongZ ? 0.5 : 3.2, h - 1.5, alongZ ? 3.2 : 0.5)
+      const ox = alongZ ? side * (w / 2 + 0.15) : f * long
+      const oz = alongZ ? f * long : side * (d / 2 + 0.15)
+      g.translate(arc ? w / 2 + 0.15 : ox, (h - 1.5) / 2 + 0.3, arc ? 0 : oz)
+      g.rotateY(rotY)
+      g.translate(x, 0, z)
+      out.push(g)
+    }
+  return out
+}
+
+const GLASS = new MeshStandardMaterial({ color: '#3d7fa3', metalness: 0.35, roughness: 0.15 })
+
 function buildingBlocks(b: Building): Block[] {
   return b.parts.flatMap((p) => {
     if (p.kind === 'box') {
@@ -301,16 +339,21 @@ function buildingBlocks(b: Building): Block[] {
 }
 
 /** Merged mesh (1 draw call) + one collider per block. */
-function Blocks({ blocks, color, roof }: { blocks: Block[]; color: string; roof: string }) {
-  const geo = useMemo(() => {
-    const parts = blocks.map(blockGeometry)
+function Blocks({ blocks, color, roof, arc = false }: { blocks: Block[]; color: string; roof: string; arc?: boolean }) {
+  const { geo, glass } = useMemo(() => {
+    const parts = [...blocks.map(blockGeometry), ...blocks.flatMap(slabGeometries)]
     const merged = mergeGeometries(parts) as BufferGeometry
     parts.forEach((g) => g.dispose())
-    return merged
-  }, [blocks])
+    // on curved buildings only every 4th segment gets a glass strip
+    const glassParts = blocks.flatMap((b, i) => (arc && i % 4 !== 2 ? [] : glassGeometries(b, arc)))
+    const glass = glassParts.length ? (mergeGeometries(glassParts) as BufferGeometry) : null
+    glassParts.forEach((g) => g.dispose())
+    return { geo: merged, glass }
+  }, [blocks, arc])
   return (
     <>
       <mesh geometry={geo} material={facadeMaterial(color, roof)} castShadow receiveShadow />
+      {glass && <mesh geometry={glass} material={GLASS} castShadow />}
       <RigidBody type="fixed" colliders={false}>
         {blocks.map((k, i) => (
           <CuboidCollider key={i} args={[k.w / 2, k.h / 2, k.d / 2]} position={[k.x, k.h / 2, k.z]} rotation={[0, k.rotY, 0]} />
@@ -326,7 +369,7 @@ function BuildingMesh({ b }: { b: Building }) {
   const top = Math.max(...b.parts.map((p) => p.height))
   return (
     <group>
-      <Blocks blocks={blocks} color={b.color} roof={b.roof} />
+      <Blocks blocks={blocks} color={b.color} roof={b.roof} arc={b.parts.some((p) => p.kind === 'arc')} />
       {b.skylight && <Skylight at={b.skylight} y={top} />}
       {!TOP_VIEW && (
         <Html position={[lx, top + 4, lz]} center distanceFactor={60} pointerEvents="none" zIndexRange={[10, 0]}>

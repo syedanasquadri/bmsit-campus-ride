@@ -12,6 +12,7 @@ import {
   BIKE_ROWS,
   BUS,
   CANTEEN,
+  LAMP_ROADS,
   ROADS,
   SIGNS,
   WALL,
@@ -48,6 +49,7 @@ export function Details() {
         <Bench key={i} at={b.at} faceTo={b.faceTo} />
       ))}
       <Kuteera />
+      <StreetLamps />
     </>
   )
 }
@@ -578,5 +580,76 @@ function Kuteera() {
         </Html>
       )}
     </group>
+  )
+}
+
+// ── double-arm street lamps (seen in rooftop photos of the long road) ──
+
+function StreetLamps() {
+  const lamps = useMemo(() => {
+    const out: { x: number; z: number; rot: number }[] = []
+    LAMP_ROADS.forEach((ri) => {
+      const road = ROADS[ri]
+      let side = 1
+      for (const s of roadSegments(road.points)) {
+        const dirX = Math.sin(s.rotY)
+        const dirZ = Math.cos(s.rotY)
+        for (let along = -s.len / 2 + 8; along < s.len / 2 - 4; along += 24) {
+          side = -side
+          const nx = dirZ * side
+          const nz = -dirX * side
+          const off = road.width / 2 + 0.6
+          const x = s.x + dirX * along + nx * off
+          const z = s.z + dirZ * along + nz * off
+          if (insideOtherRoad(x, z, ri)) continue
+          out.push({ x, z, rot: s.rotY })
+        }
+      }
+    })
+    return out
+  }, [])
+
+  const poles = useRef<InstancedMesh>(null)
+  const arms = useRef<InstancedMesh>(null)
+  const heads = useRef<InstancedMesh>(null)
+
+  useLayoutEffect(() => {
+    const o = new Object3D()
+    const child = new Object3D()
+    o.add(child)
+    lamps.forEach((l, i) => {
+      o.position.set(l.x, 0, l.z)
+      o.rotation.set(0, l.rot, 0)
+      o.updateMatrixWorld()
+      child.position.set(0, 3.6, 0)
+      child.updateMatrixWorld()
+      poles.current!.setMatrixAt(i, child.matrixWorld)
+      child.position.set(0, 7.1, 0)
+      child.updateMatrixWorld()
+      arms.current!.setMatrixAt(i, child.matrixWorld)
+      for (const k of [0, 1]) {
+        child.position.set(k ? 0.95 : -0.95, 7.0, 0)
+        child.updateMatrixWorld()
+        heads.current!.setMatrixAt(i * 2 + k, child.matrixWorld)
+      }
+    })
+    for (const m of [poles, arms, heads]) m.current!.instanceMatrix.needsUpdate = true
+  }, [lamps])
+
+  return (
+    <>
+      <instancedMesh ref={poles} args={[undefined, undefined, lamps.length]} castShadow>
+        <cylinderGeometry args={[0.07, 0.11, 7.2, 6]} />
+        <meshStandardMaterial color="#9aa0a6" metalness={0.5} roughness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={arms} args={[undefined, undefined, lamps.length]}>
+        <boxGeometry args={[2.1, 0.07, 0.07]} />
+        <meshStandardMaterial color="#9aa0a6" metalness={0.5} roughness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[undefined, undefined, lamps.length * 2]}>
+        <boxGeometry args={[0.55, 0.12, 0.28]} />
+        <meshStandardMaterial color="#e8ecef" emissive="#fff6d6" emissiveIntensity={0.4} />
+      </instancedMesh>
+    </>
   )
 }
