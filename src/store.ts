@@ -21,13 +21,44 @@ export function readInput() {
 export const player = { x: 0, z: 0, speed: 0, heading: 0 }
 
 // Tiny store for UI state that React needs to re-render on.
+export const CAMERAS = [
+  { id: 'chase', label: 'Chase', icon: '🚲' },
+  { id: 'high', label: 'High', icon: '🦅' },
+  { id: 'top', label: 'Top', icon: '🗺️' },
+  { id: 'first', label: 'First person', icon: '👀' },
+] as const
+export type CameraMode = (typeof CAMERAS)[number]['id']
+
+function savedCamera(): CameraMode {
+  try {
+    const c = localStorage.getItem('bmsit-camera')
+    if (CAMERAS.some((x) => x.id === c)) return c as CameraMode
+  } catch {
+    /* storage can be unavailable */
+  }
+  return 'chase'
+}
+
 type GameState = {
   started: boolean
   activeId: string | null
   visited: string[]
+  camera: CameraMode
 }
 
-let state: GameState = { started: false, activeId: null, visited: [] }
+let state: GameState = { started: false, activeId: null, visited: [], camera: savedCamera() }
+
+/** Switch to the next camera view and remember the choice. */
+export function nextCamera() {
+  const i = CAMERAS.findIndex((c) => c.id === state.camera)
+  const camera = CAMERAS[(i + 1) % CAMERAS.length].id
+  try {
+    localStorage.setItem('bmsit-camera', camera)
+  } catch {
+    /* ignore */
+  }
+  setGame({ camera })
+}
 const listeners = new Set<() => void>()
 
 export function setGame(patch: Partial<GameState>) {

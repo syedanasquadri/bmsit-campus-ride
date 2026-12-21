@@ -24,7 +24,7 @@ export function Bike() {
   const frontWheel = useRef<Group>(null)
   const backWheel = useRef<Group>(null)
   const pedals = useRef<Group>(null)
-  const s = useRef({ heading: START.heading, speed: 0, lean: 0, snapped: false })
+  const s = useRef({ heading: START.heading, speed: 0, lean: 0, snapped: false, lastMode: '' as string })
 
   useFrame(({ camera }, rawDt) => {
     const b = body.current
@@ -72,17 +72,40 @@ export function Bike() {
     player.speed = st.speed
     player.heading = st.heading
 
-    // ── chase camera ──
-    const camDist = 8 + Math.abs(st.speed) * 0.15
-    camTarget.set(p.x - dir.x * camDist, p.y + 4 + Math.abs(st.speed) * 0.05, p.z - dir.z * camDist)
+    // ── camera: chase / high / top / first person, chosen by the player ──
     if (TOP_VIEW) return
-    if (!st.snapped) {
+    const mode = getGame().camera
+    const spd = Math.abs(st.speed)
+    let follow = 4
+    camera.up.set(0, 1, 0)
+    if (mode === 'high') {
+      const d = 15 + spd * 0.2
+      camTarget.set(p.x - dir.x * d, p.y + 11 + spd * 0.1, p.z - dir.z * d)
+      lookTarget.set(p.x + dir.x * 6, p.y, p.z + dir.z * 6)
+    } else if (mode === 'top') {
+      // straight down, map turns with the bike so it always points up the screen
+      camTarget.set(p.x + dir.x * 4, p.y + 42 + spd * 0.6, p.z + dir.z * 4)
+      lookTarget.set(p.x + dir.x * 4, p.y, p.z + dir.z * 4)
+      camera.up.set(dir.x, 0, dir.z)
+      follow = 6
+    } else if (mode === 'first') {
+      camTarget.set(p.x + dir.x * 0.45, p.y + 1.95, p.z + dir.z * 0.45)
+      lookTarget.set(p.x + dir.x * 12, p.y + 1.4, p.z + dir.z * 12)
+      follow = 30
+    } else {
+      const d = 8 + spd * 0.15
+      camTarget.set(p.x - dir.x * d, p.y + 4 + spd * 0.05, p.z - dir.z * d)
+      lookTarget.set(p.x + dir.x * 3, p.y + 1.2, p.z + dir.z * 3)
+    }
+    if (!st.snapped || st.lastMode !== mode) {
       camera.position.copy(camTarget)
       st.snapped = true
+      st.lastMode = mode
     }
-    camera.position.lerp(camTarget, 1 - Math.exp(-4 * dt))
-    lookTarget.set(p.x + dir.x * 3, p.y + 1.2, p.z + dir.z * 3)
+    camera.position.lerp(camTarget, 1 - Math.exp(-follow * dt))
     camera.lookAt(lookTarget)
+    // hide the rider's own body in first person so it doesn't fill the screen
+    if (lean.current) lean.current.visible = mode !== 'first'
   })
 
   return (

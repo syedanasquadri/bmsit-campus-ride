@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LANDMARKS } from '../campus'
-import { input, player, setGame, useGame } from '../store'
+import { CAMERAS, input, nextCamera, player, setGame, useGame } from '../store'
 import { Joystick } from './Joystick'
 import { Minimap } from './Minimap'
 
@@ -66,6 +66,7 @@ export function Hud() {
       <div className="hud-right">
         <Minimap />
         <Speedo />
+        <CameraButton mode={game.camera} />
       </div>
 
       {toast && (
@@ -128,7 +129,7 @@ export function Hud() {
           <kbd>W</kbd>
           <kbd>↑</kbd> pedal <span className="sep" /> <kbd>S</kbd>
           <kbd>↓</kbd> brake <span className="sep" /> <kbd>A</kbd>
-          <kbd>D</kbd> steer <span className="sep" /> <kbd>Shift</kbd> boost
+          <kbd>D</kbd> steer <span className="sep" /> <kbd>Shift</kbd> boost <span className="sep" /> <kbd>C</kbd> camera
         </div>
       )}
     </>
@@ -156,10 +157,10 @@ function StartScreen() {
         </button>
         <p className="hint">
           {isTouch ? (
-            'Joystick: push up to pedal, sideways to steer. Hold ⚡ to boost. Tap the map to zoom.'
+            'Joystick: push up to pedal, sideways to steer. Hold ⚡ to boost. 🎥 changes the camera. Tap the map to zoom.'
           ) : (
             <>
-              <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> boost · click the map to zoom
+              <kbd>W</kbd> pedal · <kbd>S</kbd> brake · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · click the map to zoom
             </>
           )}
         </p>
@@ -215,5 +216,17 @@ function Confetti() {
         />
       ))}
     </div>
+  )
+}
+
+function CameraButton({ mode }: { mode: (typeof CAMERAS)[number]['id'] }) {
+  const cam = CAMERAS.find((c) => c.id === mode)!
+  return (
+    <button className="cam-btn" onClick={nextCamera} title="Change camera (C)">
+      <span className="cam-icon">🎥</span>
+      <span className="cam-label">
+        {cam.icon} {cam.label}
+      </span>
+    </button>
   )
 }

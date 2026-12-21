@@ -10,7 +10,7 @@ import { People } from './components/People'
 import { Traffic } from './components/Cars'
 import { Landmarks } from './components/Landmarks'
 import { Hud } from './components/Hud'
-import { input, player, TOP_VIEW } from './store'
+import { input, nextCamera, player, TOP_VIEW } from './store'
 
 const KEYMAP: Record<string, keyof typeof input.keys> = {
   KeyW: 'up',
@@ -34,6 +34,10 @@ function useKeyboard() {
         e.preventDefault()
       }
     }
+    const camKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyC' && !e.repeat) nextCamera()
+    }
+    window.addEventListener('keydown', camKey)
     const down = set(true)
     const up = set(false)
     window.addEventListener('keydown', down)
@@ -41,6 +45,7 @@ function useKeyboard() {
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
+      window.removeEventListener('keydown', camKey)
     }
   }, [])
 }

@@ -10,6 +10,8 @@ A small 3D browser game: ride a bicycle through the BMS Institute of Technology 
 | --- | --- |
 | `W` / `↑` pedal, `S` / `↓` brake | On-screen joystick: push up to pedal |
 | `A` `D` / `←` `→` steer | Push sideways to steer |
+| `Shift` boost | Hold ⚡ to boost |
+| `C` change camera (chase, high, top, first person) | Tap 🎥 |
 
 Start outside the main gate on Doddaballapura Main Road. Ride into a glowing ring to learn about that spot. Visit all of them to complete the tour.
 

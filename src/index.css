@@ -646,3 +646,38 @@ kbd {
   transform: scale(0.94);
   filter: brightness(1.1);
 }
+
+.cam-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  cursor: pointer;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  padding: 6px 12px 6px 6px;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.cam-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--grad2);
+  font-size: 15px;
+}
+
+.cam-btn:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 640px) {
+  .cam-label {
+    font-size: 12px;
+  }
+}
