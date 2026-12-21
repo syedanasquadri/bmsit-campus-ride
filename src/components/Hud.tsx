@@ -192,7 +192,7 @@ function Speedo() {
     const tick = () => {
       const kmh = Math.round(Math.abs(player.speed) * 3.6)
       if (num.current) num.current.textContent = String(kmh)
-      if (arc.current) arc.current.style.strokeDashoffset = String(C * (1 - Math.min(1, kmh / 110) * 0.75))
+      if (arc.current) arc.current.style.strokeDashoffset = String(C * (1 - Math.min(1, kmh / (isTouch ? 45 : 110)) * 0.75))
       raf = requestAnimationFrame(tick)
     }
     tick()

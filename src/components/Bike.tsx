@@ -6,12 +6,12 @@ import { START } from '../campus'
 import { getGame, input, IS_TOUCH, player, readInput, TOP_VIEW } from '../store'
 
 // Phones get a calmer ride: touch steering is less precise than a keyboard.
-const MAX_SPEED = IS_TOUCH ? 12 : 22 // m/s (~43 / ~80 km/h)
-const BOOST_SPEED = IS_TOUCH ? 18 : 30 // with Shift / the ⚡ button
+const MAX_SPEED = IS_TOUCH ? 7 : 22 // m/s (~25 / ~80 km/h)
+const BOOST_SPEED = IS_TOUCH ? 11 : 30 // with Shift / the ⚡ button
 const MAX_REVERSE = 4
-const ACCEL = IS_TOUCH ? 8 : 14
+const ACCEL = IS_TOUCH ? 5 : 14
 const BRAKE = 26
-const TURN_RATE = IS_TOUCH ? 1.9 : 2.2 // rad/s at cruising speed
+const TURN_RATE = IS_TOUCH ? 1.6 : 2.2 // rad/s at cruising speed
 const WHEEL_R = 0.45
 
 const tmpQuat = new Quaternion()
@@ -25,7 +25,7 @@ export function Bike() {
   const frontWheel = useRef<Group>(null)
   const backWheel = useRef<Group>(null)
   const pedals = useRef<Group>(null)
-  const s = useRef({ heading: START.heading, speed: 0, lean: 0, snapped: false, lastMode: '' as string })
+  const s = useRef({ heading: START.heading, speed: 0, lean: 0, snapped: false, lastMode: '' as string, steer: 0 })
 
   useFrame(({ camera }, rawDt) => {
     const b = body.current
@@ -43,8 +43,9 @@ export function Bike() {
     st.speed = Math.max(-MAX_REVERSE, Math.min(top, st.speed))
 
     // ── steering (only turns while moving, like a real bike) ──
-    const grip = Math.max(-1, Math.min(1, st.speed / 5))
-    st.heading += turn * TURN_RATE * grip * dt
+    const grip = Math.max(-1, Math.min(1, st.speed / (IS_TOUCH ? 3 : 5)))
+    st.steer += (turn - st.steer) * Math.min(1, (IS_TOUCH ? 5 : 12) * dt)
+    st.heading += st.steer * TURN_RATE * grip * dt
 
     const dir = { x: Math.sin(st.heading), z: Math.cos(st.heading) }
 
@@ -58,7 +59,7 @@ export function Bike() {
     b.setRotation(tmpQuat, true)
 
     // ── visuals: lean into turns, spin wheels ──
-    const targetLean = -turn * Math.min(1, Math.abs(st.speed) / 10) * 0.35
+    const targetLean = -st.steer * Math.min(1, Math.abs(st.speed) / (IS_TOUCH ? 6 : 10)) * 0.35
     st.lean += (targetLean - st.lean) * Math.min(1, 6 * dt)
     if (lean.current) lean.current.rotation.z = st.lean
     const spin = (st.speed * dt) / WHEEL_R

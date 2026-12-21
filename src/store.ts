@@ -11,8 +11,13 @@ export function readInput() {
   let forward = (k.up ? 1 : 0) - (k.down ? 1 : 0)
   let turn = (k.left ? 1 : 0) - (k.right ? 1 : 0)
   if (input.joy.x !== 0 || input.joy.y !== 0) {
-    forward = -input.joy.y
-    turn = -input.joy.x
+    const jx = input.joy.x
+    const jy = input.joy.y
+    forward = -jy
+    // pushing sideways keeps you rolling forward (no need to hold a diagonal), unless braking
+    if (jy < 0.35 && Math.abs(jx) > 0.15) forward = Math.max(forward, 0.6)
+    // squared response: small pushes give gentle turns, full push a sharp one
+    turn = -Math.sign(jx) * jx * jx
   }
   return { forward, turn }
 }
